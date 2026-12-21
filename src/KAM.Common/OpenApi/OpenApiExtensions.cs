@@ -92,7 +92,7 @@ internal sealed class BearerSecuritySchemeTransformer : IOpenApiDocumentTransfor
             Scheme = "bearer",
             In = ParameterLocation.Header,
             BearerFormat = "JSON Web Token",
-            Description = "Paste a token from POST /api/v1/auth/token (Development only).",
+            Description = "Paste a JWT. In Development, the dev-token endpoint (POST …/auth/token) issues one.",
         };
 
         document.Components ??= new OpenApiComponents();

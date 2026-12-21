@@ -23,7 +23,7 @@ CREATE TABLE loans (
     returned_at TEXT    NULL
 );
 
--- At most one open loan per member per book. BorrowBookHandler checks first and returns a 409;
+-- At most one open loan per member per book. LibraryService.BorrowBookAsync checks first and returns a 409;
 -- this index is the backstop that makes a duplicate impossible rather than merely unlikely.
 CREATE UNIQUE INDEX ux_loans_open_per_member_book ON loans (member_id, book_id) WHERE returned_at IS NULL;
 

@@ -83,12 +83,15 @@ await SqlScriptMigrator.ApplyAsync(connection, typeof(LibraryDatabaseInitializer
   script leaves nothing behind and fails startup; the next start retries it.
 - The recorded name is the part after the prefix, so moving the namespace doesn't re-run anything.
 - **Never edit an applied script** — add the next number. (There's no checksum; this is the
-  smallest runner that's still safe. DbUp or EF Core migrations are the next step up.)
+  smallest runner that's still safe. DbUp or EF Core migrations are the next step up.) A
+  comment-only fix is the one safe edit: nothing re-runs, and no database can end up different.
 - `CREATE TABLE IF NOT EXISTS schema_versions` works on SQLite, PostgreSQL and MySQL; SQL
   Server would need its own bootstrap statement.
 - Run it once, before requests are served: the Library slice does it in an `IHostedService`,
   whose `StartAsync` completes before the server starts listening. With several instances
-  starting at once, run migrations as a separate deployment step instead.
+  starting at once there's no lock across processes, so run migrations as a separate
+  deployment step instead, or take a database advisory lock first (`pg_advisory_lock`,
+  `sp_getapplock`).
 
 ## Tests
 
