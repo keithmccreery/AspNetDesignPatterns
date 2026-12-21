@@ -8,7 +8,7 @@ namespace AspNetDesignPatterns.Api.Features.Library.Services.LibraryDatabase;
 /// <summary>
 /// Lets Dapper read and write a strongly typed id (<see cref="BookId"/>, <see cref="LoanId"/>)
 /// as the plain <c>INTEGER</c> column it is: the database is "the wire" too. With one registered
-/// per id type (by <see cref="LibraryDependencies"/>), row properties and SQL parameters can be
+/// per id type (by <see cref="LibraryDatabaseDependencies"/>), row properties and SQL parameters can be
 /// the typed id, and the repository never unwraps one by hand.
 /// </summary>
 internal sealed class IdTypeHandler<TId> : SqlMapper.TypeHandler<TId>

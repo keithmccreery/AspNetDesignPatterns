@@ -5,7 +5,7 @@ knows a feature exists. Every folder here is a top-level namespace under `KAM.Co
 
 | Folder | Namespace | What it is |
 |---|---|---|
-| [`DependencyInjection/`](DependencyInjection/README.md) | `KAM.Common.DependencyInjection` | The reflection-registration conventions (`IEndpoint`, `ISettings`, `IDependency`, `IRequestHandler<,>` scans) and the global exception handler. |
+| [`DependencyInjection/`](DependencyInjection/README.md) | `KAM.Common.DependencyInjection.*` (one per sub-folder) | The reflection-registration conventions (`IEndpoint`, `ISettings`, `IDependency`, `IRequestHandler<,>` scans) and the global exception handler. |
 | [`Results/`](Results/README.md) | `KAM.Common.Results` | `Result` / `Result<T>` + `Error`, railway-oriented composition, `Error → ProblemDetails`, result logging. |
 | [`Pipeline/`](Pipeline/README.md) | `KAM.Common.Pipeline` | Middleware-style sequential pipeline over a shared context. |
 | [`Database/`](Database/README.md) | `KAM.Common.Database` | Plain ADO.NET: a scoped unit of work whose transaction commits or rolls back on the `Result`, and an embedded-script schema migrator. |

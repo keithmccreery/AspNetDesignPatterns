@@ -149,7 +149,7 @@ app.MapGet("/library/books/{bookId:int}", async (
 **Deliberately not a mediator.** There's no `IMediator` / `ISender` indirection: the endpoint
 asks for the exact handler interface it needs. The reflection scan already gives "no wiring per
 feature"; a dispatcher would add a runtime lookup and hide the dependency. Concrete handlers are
-tested per feature (e.g. `Features/Weather/Forecast/GetForecastHandlerTests.cs`).
+tested per feature (e.g. the sample app's `GetForecastHandlerTests`).
 
 ## Adding a feature
 

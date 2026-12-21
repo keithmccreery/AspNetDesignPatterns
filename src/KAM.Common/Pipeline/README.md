@@ -32,7 +32,7 @@ internal sealed class QuotaGateStep(IQuotaService quotas) : IPipelineStep<Foreca
     public async Task<Result> ExecuteAsync(ForecastContext ctx, Func<CancellationToken, Task<Result>> next, CancellationToken ct)
         => await quotas.HasRemainingAsync(ct)
             ? await next(ct)
-            : Result.Failure(Error.Forbidden("Weather.QuotaExceeded", "…"));
+            : Result.Failure(WeatherErrors.QuotaExceeded);   // defined once, in the slice's <Name>Errors
 }
 
 // a post-processing step: run AFTER the rest of the chain
@@ -40,7 +40,7 @@ internal sealed class RoundStep : IPipelineStep<ForecastContext>
 {
     public async Task<Result> ExecuteAsync(ForecastContext ctx, Func<CancellationToken, Task<Result>> next, CancellationToken ct)
     {
-        var result = await next(ct);
+        Result result = await next(ct);
         if (result.IsSuccess) ctx.Forecast = Round(ctx.Forecast!);
         return result;
     }
@@ -51,14 +51,14 @@ internal sealed class GetForecastHandler(IPipelineFactory factory) : IRequestHan
 {
     public async Task<Result<ForecastResponse>> HandleAsync(GetForecastRequest request, CancellationToken ct)
     {
-        var ctx = new ForecastContext(request);
-        var pipeline = factory.CreateBuilder<ForecastContext>()
+        ForecastContext ctx = new(request);
+        Pipeline<ForecastContext> pipeline = factory.CreateBuilder<ForecastContext>()
             .Use<QuotaGateStep>()
             .Use<FetchStep>()
             .Use<RoundStep>()
             .Build();
 
-        var result = await pipeline.ExecuteAsync(ctx, ct);
+        Result result = await pipeline.ExecuteAsync(ctx, ct);
         return result.IsFailure ? Result.Failure<ForecastResponse>(result.Error) : ForecastResponse.From(ctx.Forecast!);
     }
 }

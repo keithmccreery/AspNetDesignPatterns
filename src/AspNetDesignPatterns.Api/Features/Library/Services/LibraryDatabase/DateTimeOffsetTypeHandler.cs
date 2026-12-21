@@ -9,7 +9,7 @@ namespace AspNetDesignPatterns.Api.Features.Library.Services.LibraryDatabase;
 /// SQLite has no date type; timestamps are stored as ISO-8601 text in UTC
 /// (<c>2026-11-15T10:30:00.0000000+00:00</c>). Fixed-width UTC text also sorts correctly as text.
 /// Dapper can't turn that text back into a <see cref="DateTimeOffset"/> on its own, hence this
-/// handler (registered once by <see cref="LibraryDependencies"/>).
+/// handler (registered once by <see cref="LibraryDatabaseDependencies"/>).
 /// </summary>
 internal sealed class DateTimeOffsetTypeHandler : SqlMapper.TypeHandler<DateTimeOffset>
 {
