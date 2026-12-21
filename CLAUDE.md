@@ -113,7 +113,8 @@ Optional: `docker compose up -d` runs a local OTLP collector (.NET Aspire Dashbo
   Weather's `WeatherForecast`), never the endpoint's request or response types — the handler
   maps to the response DTO through the DTO's `internal static From(model)` (e.g.
   `BookResponse.From(BookRow)`), so the dependency points from the API contract to the service
-  model, never back.
+  model, never back (enforced by an architecture test, which also covers the models in
+  `Services/` / `Repositories/`).
   Handlers and pipeline steps never touch a client, repository or `IUnitOfWork` (enforced by
   an architecture test).
 - **`Program.cs`** is a deliberately flat, banner-organized composition root — **do not**

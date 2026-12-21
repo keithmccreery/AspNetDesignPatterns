@@ -58,6 +58,8 @@ public class SanityTests
     [TestCase("Handler")]
     [TestCase("Client")]
     [TestCase("Repository")]
+    [TestCase("Request")]
+    [TestCase("Response")]
     public void At_least_one_feature_type_is_named_with_each_role_suffix(string suffix)
     {
         // Arrange & Act
@@ -67,6 +69,21 @@ public class SanityTests
             .GetTypes();
 
         // Assert
-        matches.Should().NotBeEmpty("the Result / throwing rules for '…{0}' would otherwise pass vacuously", suffix);
+        matches.Should().NotBeEmpty("the layer rules for '…{0}' would otherwise pass vacuously", suffix);
+    }
+
+    [Test]
+    public void Both_kinds_of_service_folder_are_discovered()
+    {
+        // Arrange & Act
+        IEnumerable<string?> namespaces = ArchitectureRules.InProductionCode()
+            .That().ResideInNamespaceMatching(ArchitectureRules.ServiceFolderNamespacePattern)
+            .GetTypes()
+            .Select(type => type.Namespace)
+            .Distinct(StringComparer.Ordinal);
+
+        // Assert — a typo in the pattern would make the service-folder rule pass vacuously.
+        namespaces.Should().Contain(
+            [ArchitectureRules.FeaturesNamespace + ".Weather.Services", ArchitectureRules.FeaturesNamespace + ".Library.Repositories"]);
     }
 }
