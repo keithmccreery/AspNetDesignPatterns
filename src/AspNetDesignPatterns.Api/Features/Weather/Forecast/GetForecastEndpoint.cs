@@ -30,6 +30,7 @@ internal sealed class GetForecastEndpoint : IEndpoint
             .Produces<ForecastResponse>()
             .ProducesProblem(StatusCodes.Status401Unauthorized)
             .ProducesProblem(StatusCodes.Status403Forbidden) // authenticated, but missing the policy's scope
-            .ProducesProblem(StatusCodes.Status502BadGateway);
+            .ProducesProblem(StatusCodes.Status502BadGateway)
+            .ProducesProblem(StatusCodes.Status500InternalServerError); // WeatherErrors.NoResponse, or an unhandled exception
     }
 }
