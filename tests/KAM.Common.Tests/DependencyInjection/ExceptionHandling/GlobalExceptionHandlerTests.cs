@@ -1,4 +1,4 @@
-using KAM.Common.DependencyInjection;
+using KAM.Common.DependencyInjection.ExceptionHandling;
 
 using Microsoft.AspNetCore.Diagnostics;
 using Microsoft.AspNetCore.Http;

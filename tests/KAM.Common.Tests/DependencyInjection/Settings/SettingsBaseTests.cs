@@ -1,6 +1,6 @@
 using FluentValidation;
 
-using KAM.Common.DependencyInjection;
+using KAM.Common.DependencyInjection.Settings;
 
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;

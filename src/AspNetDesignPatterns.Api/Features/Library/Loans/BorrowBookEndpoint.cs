@@ -1,5 +1,3 @@
-using KAM.Common.DependencyInjection;
-
 namespace AspNetDesignPatterns.Api.Features.Library.Loans;
 
 /// <summary>

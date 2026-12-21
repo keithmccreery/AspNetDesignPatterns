@@ -1,6 +1,7 @@
 using System.Reflection;
 
 using KAM.Common.DependencyInjection;
+using KAM.Common.DependencyInjection.RequestHandlers;
 
 using Microsoft.Extensions.DependencyInjection.Extensions;
 

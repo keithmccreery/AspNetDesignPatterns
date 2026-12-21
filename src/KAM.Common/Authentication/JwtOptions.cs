@@ -1,6 +1,6 @@
 using System.ComponentModel.DataAnnotations;
 
-using KAM.Common.DependencyInjection;
+using KAM.Common.DependencyInjection.Settings;
 
 namespace KAM.Common.Authentication;
 

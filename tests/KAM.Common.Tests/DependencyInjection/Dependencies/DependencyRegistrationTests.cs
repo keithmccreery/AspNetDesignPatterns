@@ -1,4 +1,4 @@
-using KAM.Common.DependencyInjection;
+using KAM.Common.DependencyInjection.Dependencies;
 
 using Microsoft.Extensions.DependencyInjection;
 

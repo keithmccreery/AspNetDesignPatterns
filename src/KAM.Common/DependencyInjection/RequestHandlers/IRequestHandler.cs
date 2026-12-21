@@ -1,4 +1,4 @@
-namespace KAM.Common.DependencyInjection;
+namespace KAM.Common.DependencyInjection.RequestHandlers;
 
 /// <summary>
 /// Handles one request type and produces one response, always as a <see cref="Result{T}"/>.

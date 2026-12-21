@@ -1,7 +1,7 @@
 using Microsoft.AspNetCore.Diagnostics;
 using Microsoft.AspNetCore.Mvc;
 
-namespace KAM.Common.DependencyInjection;
+namespace KAM.Common.DependencyInjection.ExceptionHandling;
 
 /// <summary>
 /// Last-resort handler for exceptions that escape a request. Anything a client throws should

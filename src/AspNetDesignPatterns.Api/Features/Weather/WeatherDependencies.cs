@@ -1,7 +1,5 @@
 using AspNetDesignPatterns.Api.Features.Weather.Services;
 
-using KAM.Common.DependencyInjection;
-
 namespace AspNetDesignPatterns.Api.Features.Weather;
 
 /// <summary>

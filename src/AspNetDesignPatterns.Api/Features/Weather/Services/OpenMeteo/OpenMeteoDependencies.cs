@@ -1,4 +1,3 @@
-using KAM.Common.DependencyInjection;
 using KAM.Common.HealthChecks;
 
 using Microsoft.Extensions.Diagnostics.HealthChecks;

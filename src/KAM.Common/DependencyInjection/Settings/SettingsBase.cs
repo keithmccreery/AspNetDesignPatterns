@@ -1,7 +1,7 @@
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Options;
 
-namespace KAM.Common.DependencyInjection;
+namespace KAM.Common.DependencyInjection.Settings;
 
 /// <summary>
 /// Base class for a strongly-typed settings object that registers itself: it binds to the

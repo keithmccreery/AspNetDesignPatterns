@@ -2,8 +2,6 @@ using AspNetDesignPatterns.Api.Features.Weather.Forecast;
 
 using FluentValidation;
 
-using KAM.Common.DependencyInjection;
-
 namespace AspNetDesignPatterns.Api.Features.Weather;
 
 /// <summary>

@@ -1,4 +1,4 @@
-namespace KAM.Common.DependencyInjection;
+namespace KAM.Common.DependencyInjection.Settings;
 
 /// <summary>
 /// The marker the reflection-based <c>AddSettings()</c> scan looks for: it instantiates each

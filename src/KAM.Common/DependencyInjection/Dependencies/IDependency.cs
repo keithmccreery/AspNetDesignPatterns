@@ -1,4 +1,4 @@
-namespace KAM.Common.DependencyInjection;
+namespace KAM.Common.DependencyInjection.Dependencies;
 
 /// <summary>
 /// A feature slice's (or subsystem's) private DI registrations that convention-based scanning

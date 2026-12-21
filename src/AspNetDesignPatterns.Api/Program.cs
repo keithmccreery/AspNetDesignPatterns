@@ -14,7 +14,6 @@ using KAM.Common.Authentication;
 using KAM.Common.Authorization;
 using KAM.Common.Configuration;
 using KAM.Common.Cors;
-using KAM.Common.DependencyInjection;
 using KAM.Common.HealthChecks;
 using KAM.Common.Logging;
 using KAM.Common.OpenApi;

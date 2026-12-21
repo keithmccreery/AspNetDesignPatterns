@@ -70,7 +70,11 @@ Optional: `docker compose up -d` runs a local OTLP collector (.NET Aspire Dashbo
   own `IDependency` module (`LibraryDatabaseDependencies`, `OpenMeteoDependencies`) — so moving
   the Library to Postgres, or Weather to another provider, changes only that sub-folder.
   Slice-wide types (`<Name>Errors`, options, authorization, the slice's `IDependency`, shared
-  ids) stay at the slice root. Namespaces follow the folders — never suppress IDE0130.
+  ids) stay at the slice root. **Namespaces follow the folders, in both projects — never
+  suppress IDE0130.** The one exception is `KAM.Common`'s `IServiceCollection` registration
+  extensions (`AddEndpoints()`, `AddPipeline()`, `AddUnitOfWork()`, …), which declare
+  `Microsoft.Extensions.DependencyInjection` with IDE0130 suppressed and a reason, the
+  framework's own convention so `Add…` shows up on `IServiceCollection` without a `using`.
 - **Cross-cutting building blocks** (in `KAM.Common`) — one top-level folder per concern
   (`Results/`, `Pipeline/`, `Authentication/`, `Authorization/`, `Cors/`, `HealthChecks/`,
   `OpenApi/`, `Logging/`, `FluentValidations/`, `Configuration/`, `Telemetry/`,

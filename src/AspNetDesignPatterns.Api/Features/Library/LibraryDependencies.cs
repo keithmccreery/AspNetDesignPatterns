@@ -1,7 +1,5 @@
 using AspNetDesignPatterns.Api.Features.Library.Services;
 
-using KAM.Common.DependencyInjection;
-
 using Microsoft.AspNetCore.OpenApi;
 
 using Microsoft.Extensions.DependencyInjection.Extensions;

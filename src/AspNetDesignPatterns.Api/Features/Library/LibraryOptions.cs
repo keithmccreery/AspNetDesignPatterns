@@ -2,8 +2,6 @@ using AspNetDesignPatterns.Api.Features.Library.Services.LibraryDatabase;
 
 using FluentValidation;
 
-using KAM.Common.DependencyInjection;
-
 namespace AspNetDesignPatterns.Api.Features.Library;
 
 /// <summary>Library feature settings, bound from the "Library" section of <c>appsettings.json</c>.</summary>

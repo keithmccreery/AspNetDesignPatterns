@@ -1,4 +1,5 @@
-using KAM.Common.DependencyInjection;
+using KAM.Common.DependencyInjection.ExceptionHandling;
+
 
 #pragma warning disable IDE0130 // Namespace does not match folder structure (intentional: discoverable on IServiceCollection)
 namespace Microsoft.Extensions.DependencyInjection;

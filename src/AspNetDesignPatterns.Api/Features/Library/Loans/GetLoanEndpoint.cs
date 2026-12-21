@@ -1,5 +1,3 @@
-using KAM.Common.DependencyInjection;
-
 namespace AspNetDesignPatterns.Api.Features.Library.Loans;
 
 /// <summary><c>GET /library/loans/{loanId}</c>: one of the caller's loans (404 for anyone else's).</summary>
