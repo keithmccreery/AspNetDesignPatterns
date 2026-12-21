@@ -78,7 +78,7 @@ Optional: `docker compose up -d` runs a local OTLP collector (.NET Aspire Dashbo
 - **Cross-cutting building blocks** (in `KAM.Common`) — one top-level folder per concern
   (`Results/`, `Pipeline/`, `Authentication/`, `Authorization/`, `Cors/`, `HealthChecks/`,
   `OpenApi/`, `Logging/`, `FluentValidations/`, `Configuration/`, `Telemetry/`,
-  `Data/`, `Pagination/`),
+  `Database/`, `Pagination/`),
   each with a README. Infrastructure that is genuinely cross-cutting (auth, CORS, OpenAPI,
   health checks, telemetry) *is* wired in `Program.cs`; only *feature* registration goes
   through the reflection scans / `IDependency`. A type a reflection scan needs to see from

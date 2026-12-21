@@ -1,9 +1,9 @@
 using System.Data.Common;
 
-using KAM.Common.Data;
+using KAM.Common.Database;
 using KAM.Common.Tests.TestSupport;
 
-namespace KAM.Common.Tests.Data;
+namespace KAM.Common.Tests.Database;
 
 /// <summary>
 /// <see cref="UnitOfWork"/> against a real in-memory SQLite database: whether rows survive is

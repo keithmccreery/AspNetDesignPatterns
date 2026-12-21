@@ -1,6 +1,6 @@
 using System.Data.Common;
 
-namespace KAM.Common.Data;
+namespace KAM.Common.Database;
 
 /// <summary>
 /// Opens a connection to the app's database. The one provider-specific seam: the app registers

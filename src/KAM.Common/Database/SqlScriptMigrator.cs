@@ -2,7 +2,7 @@ using System.Data.Common;
 using System.Globalization;
 using System.Reflection;
 
-namespace KAM.Common.Data;
+namespace KAM.Common.Database;
 
 /// <summary>
 /// Applies numbered <c>.sql</c> scripts, embedded in an assembly, that haven't been applied

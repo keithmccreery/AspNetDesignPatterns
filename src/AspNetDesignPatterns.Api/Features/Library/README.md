@@ -3,7 +3,7 @@
 A small lending library: browse and search the catalogue, borrow a copy, return it, and list
 your own loans. The second slice, and a different kind than `Weather`: it owns its data
 (**SQLite + Dapper**), writes in **transactions** (the reusable unit of work in
-[`KAM.Common/Data`](../../../KAM.Common/Data/README.md)), and pages its lists with **cursors**
+[`KAM.Common/Database`](../../../KAM.Common/Database/README.md)), and pages its lists with **cursors**
 ([`KAM.Common/Pagination`](../../../KAM.Common/Pagination/README.md)). Everything else —
 `Result`, `<Name>Errors`, config-driven policies, the scans — works exactly as in `Weather`.
 
@@ -32,7 +32,7 @@ holds that). Namespaces follow the folders.
 scripts, the connection factory, the Dapper type handlers if the new database needs different
 ones, and its DI module. The service, handlers and endpoints don't change, because nothing
 above that folder knows the database is SQLite. The unit of work and the migrator
-(`KAM.Common/Data`) are plain ADO.NET, so they stay too.
+(`KAM.Common/Database`) are plain ADO.NET, so they stay too.
 
 **Slice root**: shared by every folder below.
 

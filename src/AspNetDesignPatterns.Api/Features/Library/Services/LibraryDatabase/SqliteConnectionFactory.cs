@@ -1,6 +1,6 @@
 using System.Data.Common;
 
-using KAM.Common.Data;
+using KAM.Common.Database;
 
 using Microsoft.Data.Sqlite;
 using Microsoft.Extensions.Options;

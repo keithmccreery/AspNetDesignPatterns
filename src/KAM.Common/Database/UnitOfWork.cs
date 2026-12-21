@@ -1,6 +1,6 @@
 using System.Data.Common;
 
-namespace KAM.Common.Data;
+namespace KAM.Common.Database;
 
 /// <summary>
 /// The scoped <see cref="IUnitOfWork"/>: opens one connection lazily, ties the transaction

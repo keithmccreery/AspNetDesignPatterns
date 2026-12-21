@@ -2,7 +2,7 @@ using System.Data.Common;
 
 using AspNetDesignPatterns.Api.Features.Library.Services.LibraryDatabase;
 
-using KAM.Common.Data;
+using KAM.Common.Database;
 
 using Microsoft.Extensions.Options;
 

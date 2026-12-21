@@ -9,7 +9,7 @@ using AspNetDesignPatterns.Api.Features.Weather.Services;
 
 using FluentValidation;
 
-using KAM.Common.Data;
+using KAM.Common.Database;
 using KAM.Common.DependencyInjection.Endpoints;
 using KAM.Common.DependencyInjection.RequestHandlers;
 using KAM.Common.Pagination;

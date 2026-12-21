@@ -1,4 +1,4 @@
-# Data
+# Database
 
 Relational data access building blocks: one connection and transaction per request, a
 transaction boundary tied to `Result`, and startup schema migrations. **Plain ADO.NET**
@@ -90,7 +90,7 @@ await SqlScriptMigrator.ApplyAsync(connection, typeof(LibraryDatabaseInitializer
 
 ## Tests
 
-`tests/KAM.Common.Tests/Data/` runs everything against a real in-memory SQLite database
+`tests/KAM.Common.Tests/Database/` runs everything against a real in-memory SQLite database
 (`TestSupport/InMemorySqliteDatabase`), reading results on a separate connection the way
 another request would:
 

@@ -1,6 +1,6 @@
 using Dapper;
 
-using KAM.Common.Data;
+using KAM.Common.Database;
 
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Diagnostics.HealthChecks;

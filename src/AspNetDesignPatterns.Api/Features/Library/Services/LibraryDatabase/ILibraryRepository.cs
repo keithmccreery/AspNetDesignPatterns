@@ -1,5 +1,7 @@
 using System.Data.Common;
 
+using KAM.Common.Database;
+
 namespace AspNetDesignPatterns.Api.Features.Library.Services.LibraryDatabase;
 
 /// <summary>
@@ -18,7 +20,7 @@ namespace AspNetDesignPatterns.Api.Features.Library.Services.LibraryDatabase;
 /// Only <see cref="ILibraryService"/> depends on this interface (an architecture test keeps
 /// handlers off it). Tests run the real <see cref="LibraryRepository"/> on in-memory SQLite: the
 /// SQL, the transaction and the constraints are what they need to prove, and a substitute would
-/// fake those away. Every method uses the request's <see cref="KAM.Common.Data.IUnitOfWork"/>, so
+/// fake those away. Every method uses the request's <see cref="IUnitOfWork"/>, so
 /// calls made inside <c>ExecuteInTransactionAsync</c> share its transaction.
 /// </para>
 /// </remarks>
