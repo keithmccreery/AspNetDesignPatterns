@@ -1,7 +1,8 @@
 using System.Net;
 using System.Net.Http.Json;
 
-using AspNetDesignPatterns.Api.Features.Weather;
+using AspNetDesignPatterns.Api.Features.Weather.Forecast;
+using AspNetDesignPatterns.Api.Features.Weather.Services;
 
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;

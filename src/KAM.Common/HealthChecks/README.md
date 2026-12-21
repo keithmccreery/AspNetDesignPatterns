@@ -67,7 +67,7 @@ services.AddHealthChecks().AddCheck<WeatherProviderHealthCheck>(
 - `tests/KAM.Common.Tests/HealthChecks/HealthCheckResponseWriterTests.cs` — the JSON shape from a
   synthetic `HealthReport`, and that `description`/`error` are present with `includeDetails: true`
   and omitted with `false`.
-- `tests/…/Features/Weather/WeatherProviderHealthCheckTests.cs` — Healthy on 2xx, Degraded on
+- `tests/…/Features/Weather/Services/WeatherProviderHealthCheckTests.cs` — Healthy on 2xx, Degraded on
   an error status or an unreachable host (fake `HttpMessageHandler`), that a second probe
   within the cache window doesn't call the provider again, that concurrent callers share one
   in-flight probe, and that a caller cancelling mid-probe doesn't poison the cached result.

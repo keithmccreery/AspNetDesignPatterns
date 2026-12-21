@@ -3,6 +3,8 @@ using System.Net.Http.Json;
 using System.Text.Json;
 
 using AspNetDesignPatterns.Api.Features.Library;
+using AspNetDesignPatterns.Api.Features.Library.Books;
+using AspNetDesignPatterns.Api.Features.Library.Loans;
 
 using KAM.Common.Pagination;
 

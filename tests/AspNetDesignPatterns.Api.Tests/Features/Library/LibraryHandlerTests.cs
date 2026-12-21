@@ -1,4 +1,7 @@
 using AspNetDesignPatterns.Api.Features.Library;
+using AspNetDesignPatterns.Api.Features.Library.Books;
+using AspNetDesignPatterns.Api.Features.Library.Loans;
+using AspNetDesignPatterns.Api.Features.Library.Repositories;
 
 using KAM.Common.Pagination;
 using KAM.Common.Results;
@@ -12,7 +15,7 @@ namespace AspNetDesignPatterns.Api.Tests.Features.Library;
 /// <summary>
 /// What the handlers own on top of <see cref="ILibraryService"/>: mapping rows to the API contract,
 /// passing failures through untouched, and the paging contract. The service is a substitute here;
-/// its rules are tested against a real database in <see cref="LibraryServiceTests"/>.
+/// its rules are tested against a real database in <see cref="Repositories.LibraryServiceTests"/>.
 /// </summary>
 [TestFixture]
 public class LibraryHandlerTests

@@ -21,7 +21,7 @@ chain, short-circuit by not calling `next`, or fail by returning `Result.Failure
 internal sealed class ForecastContext(GetForecastRequest request)
 {
     public GetForecastRequest Request { get; } = request;
-    public ForecastResponse? Response { get; set; }
+    public WeatherForecast? Forecast { get; set; }   // the service's model, not the API response
 }
 
 // a gate step: don't call next -> the rest of the chain is skipped. (Illustrative: a check
@@ -41,7 +41,7 @@ internal sealed class RoundStep : IPipelineStep<ForecastContext>
     public async Task<Result> ExecuteAsync(ForecastContext ctx, Func<CancellationToken, Task<Result>> next, CancellationToken ct)
     {
         var result = await next(ct);
-        if (result.IsSuccess) ctx.Response = Round(ctx.Response!);
+        if (result.IsSuccess) ctx.Forecast = Round(ctx.Forecast!);
         return result;
     }
 }
@@ -59,7 +59,7 @@ internal sealed class GetForecastHandler(IPipelineFactory factory) : IRequestHan
             .Build();
 
         var result = await pipeline.ExecuteAsync(ctx, ct);
-        return result.IsFailure ? Result.Failure<ForecastResponse>(result.Error) : ctx.Response!;
+        return result.IsFailure ? Result.Failure<ForecastResponse>(result.Error) : ForecastResponse.From(ctx.Forecast!);
     }
 }
 ```

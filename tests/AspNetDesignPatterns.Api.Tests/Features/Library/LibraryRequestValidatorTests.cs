@@ -1,4 +1,7 @@
 using AspNetDesignPatterns.Api.Features.Library;
+using AspNetDesignPatterns.Api.Features.Library.Books;
+using AspNetDesignPatterns.Api.Features.Library.Loans;
+using AspNetDesignPatterns.Api.Features.Library.Repositories;
 
 using FluentValidation.Results;
 

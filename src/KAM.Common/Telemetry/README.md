@@ -148,7 +148,7 @@ just on the activity this same call already started:
 
 ```csharp
 using Activity? activity = ActivitySources.Pipeline.StartActivity("RoundTemperaturesStep");
-List<DailyForecast> rounded = /* ... */;
+List<ForecastDay> rounded = /* ... */;
 activity?.SetTag("weather.days_rounded", rounded.Count);
 ```
 
@@ -159,7 +159,8 @@ than a property of the whole span — e.g. a cache decision:
 
 ```csharp
 using Activity? activity = ActivitySources.Pipeline.StartActivity("FetchForecastStep");
-Result<ForecastResponse> result = await service.GetForecastAsync(context.Request, cancellationToken);
+Result<WeatherForecast> result = await service.GetForecastAsync(
+    context.Request.Latitude, context.Request.Longitude, context.Request.Days, cancellationToken);
 if (result.IsFailure)
 {
     activity?.AddEvent(new ActivityEvent(

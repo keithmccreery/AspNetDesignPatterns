@@ -1,3 +1,5 @@
+using AspNetDesignPatterns.Api.Features.Library.Repositories;
+
 using FluentValidation;
 
 using KAM.Common.DependencyInjection;

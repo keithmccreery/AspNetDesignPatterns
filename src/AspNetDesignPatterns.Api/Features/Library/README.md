@@ -22,27 +22,43 @@ carry both (`Jwt:DevTokenScopes`).
 
 ## Files
 
+Grouped by resource, with the service and its gateway in `Repositories/`. Dependencies point one
+way: `Books/` and `Loans/` → `Repositories/` → the slice root. Namespaces follow the folders.
+
+**Slice root**: shared by every folder below.
+
 | File | Role |
 |---|---|
-| `*Endpoint.cs` (6) | `IEndpoint`s — bind (`[AsParameters]`), validate the list requests, delegate to the handler, `ToHttpResultAsync()`. `BorrowBookEndpoint` returns `201 Created` via `TypedResults.CreatedAtRoute` to `GetLoanEndpoint`. |
-| `ListBooksRequest.cs`, `ListLoansRequest.cs` | Paged requests (`ICursorPagedRequest`), their cursor keys (`BookCursor`, `LoanCursor`) and validators (`Include` the shared paging rules). |
-| `LibraryRequests.cs` | The single-resource requests. No validators: an id that matches nothing is already a 404. |
 | `LibraryIds.cs` | `BookId` and `LoanId`, the strongly typed ids. See [Strongly typed ids](#strongly-typed-ids). |
-| `IdTypeHandler.cs` | The Dapper handler that reads and writes a typed id as its `INTEGER` column. |
-| `IdOpenApiSchemaTransformer.cs` | Documents the typed ids as plain integers in the OpenAPI document. |
 | `MemberId.cs` | The caller, from the token's `sub` claim — bound into request records by `BindAsync`, so handlers never see a `ClaimsPrincipal`. |
-| `*Handler.cs` (6) | The use cases, as seen by the API: call `ILibraryService`, map rows to responses, and (for the lists) own the paging contract — decode the cursor, ask for `limit + 1`, build the next cursor. No exception handling, no SQL, no transactions. |
-| `ILibraryService.cs`, `LibraryService.cs` | The service layer, the counterpart of `IWeatherService`: business rules, the order of repository calls, the transaction boundary (`ExecuteInTransactionAsync`), and `DbException` → `LibraryErrors.DatabaseUnavailable` via `Result.TryAsync`. Returns `Result<BookRow/LoanRow>`. |
-| `ILibraryRepository.cs` | The gateway, the counterpart of `IWeatherClient`: one database operation per method, plus the `BookRow` / `LoanRow` it returns. No business rules; may throw `DbException`. |
-| `LibraryRepository.cs` | The implementation: every SQL statement in the slice, Dapper over `IUnitOfWork`. |
-| `BookResponse.cs`, `LoanResponse.cs` | The API contract, mapped from rows. |
+| `IdOpenApiSchemaTransformer.cs` | Documents the typed ids as plain integers in the OpenAPI document. |
 | `LibraryErrors.cs` | Every `Error` the slice returns. |
 | `LibraryAuthorization.cs` | `LibraryPolicies` / `LibraryScopes`. |
 | `LibraryOptions.cs` | `ConnectionString`, `DefaultPageSize` (20), `MaxPageSize` (100), `LoanPeriod` (14 days) + validator. |
 | `LibraryDependencies.cs` | `IDependency`: connection factory, `AddUnitOfWork()`, `ILibraryService` → `LibraryService`, `ILibraryRepository` → `LibraryRepository`, Dapper type handler, migrations, health check. |
+
+**`Books/` and `Loans/`**: the endpoints, one resource per folder.
+
+| File | Role |
+|---|---|
+| `*Endpoint.cs` (2 + 4) | `IEndpoint`s — bind (`[AsParameters]`), validate the list requests, delegate to the handler, `ToHttpResultAsync()`. `Loans/BorrowBookEndpoint` returns `201 Created` via `TypedResults.CreatedAtRoute` to `GetLoanEndpoint`. |
+| `*Handler.cs` (2 + 4) | The use cases, as seen by the API: call `ILibraryService`, map rows to responses, and (for the lists) own the paging contract — decode the cursor, ask for `limit + 1`, build the next cursor. No exception handling, no SQL, no transactions. |
+| `Books/ListBooksRequest.cs`, `Loans/ListLoansRequest.cs` | Paged requests (`ICursorPagedRequest`) and their validators (`Include` the shared paging rules). |
+| `Books/GetBookRequest.cs`, `Loans/LoanRequests.cs` | The single-resource requests. No validators: an id that matches nothing is already a 404. |
+| `Books/BookResponse.cs`, `Loans/LoanResponse.cs` | The API contract, mapped from rows. |
+
+**`Repositories/`**: the service, its gateway, and the database they run on.
+
+| File | Role |
+|---|---|
+| `ILibraryService.cs`, `LibraryService.cs` | The service layer, the counterpart of `IWeatherService`: business rules, the order of repository calls, the transaction boundary (`ExecuteInTransactionAsync`), and `DbException` → `LibraryErrors.DatabaseUnavailable` via `Result.TryAsync`. Returns `Result<BookRow/LoanRow>`. |
+| `ILibraryRepository.cs` | The gateway, the counterpart of `IWeatherClient`: one database operation per method, plus the `BookRow` / `LoanRow` it returns. No business rules; may throw `DbException`. |
+| `LibraryRepository.cs` | The implementation: every SQL statement in the slice, Dapper over `IUnitOfWork`. |
+| `LibraryCursors.cs` | `BookCursor`, `LoanCursor`: the keyset positions the repository pages by. |
 | `SqliteConnectionFactory.cs` | The app's `IDbConnectionFactory`; resolves a relative `Data Source` against the content root. |
+| `IdTypeHandler.cs` | The Dapper handler that reads and writes a typed id as its `INTEGER` column. |
 | `DateTimeOffsetTypeHandler.cs` | Dapper ↔ ISO-8601 UTC text, since SQLite has no date type. |
-| `LibraryDatabaseInitializer.cs` | `IHostedService` that runs `SqlScriptMigrator` on `Schema/*.sql` before the server starts listening. |
+| `LibraryDatabaseInitializer.cs` | `IHostedService` that runs `SqlScriptMigrator` on `Schema/*.sql` before the server starts listening. The resource prefix comes from its namespace, so it and `Schema/` move together. |
 | `Schema/001_create_tables.sql`, `002_seed_books.sql` | The schema, and 50 public-domain books to page through. |
 | `Schema/003_books_search.sql` | The `books_search` full-text index (FTS5, trigram tokenizer) and the triggers that keep it in sync. See [Search](#search). |
 | `LibraryDatabaseHealthCheck.cs` | `SELECT 1`, tagged `ready`; `Unhealthy` on failure (the app's own database, unlike Weather's `Degraded` upstream). |
@@ -102,7 +118,7 @@ format, its validation, and cursor vs offset.
 
 `?search=` matches **anywhere in the title or author** ("acu" finds *Dracula*), ignoring case
 and accents ("bronte" finds *Brontë*). It runs against `books_search`, an
-[FTS5](https://sqlite.org/fts5.html) full-text index created by `Schema/003_books_search.sql`
+[FTS5](https://sqlite.org/fts5.html) full-text index created by `Repositories/Schema/003_books_search.sql`
 with the **trigram tokenizer**: the index records every 3-character slice of the text, which is
 what lets it match inside a word. (FTS5's default tokenizer indexes whole words, so it can only
 match a word or, with `*`, the start of one.)

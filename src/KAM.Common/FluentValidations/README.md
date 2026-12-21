@@ -4,7 +4,7 @@ Request validation with [FluentValidation](https://docs.fluentvalidation.net), a
 the **HTTP edge** (an endpoint filter) and **inside a service or pipeline step** (a `Result`).
 
 Validators themselves live next to the request model they validate, in the feature slice —
-e.g. `Features/Weather/GetForecastRequest.cs`. They are reflection-registered at startup by
+e.g. `Features/Weather/Forecast/GetForecastRequest.cs`. They are reflection-registered at startup by
 `AddValidatorsFromAssembly(...)` in `Program.cs`.
 
 ## Files
