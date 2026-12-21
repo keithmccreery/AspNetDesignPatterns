@@ -2,7 +2,7 @@ using Microsoft.AspNetCore.Http;
 
 namespace KAM.Common.Results;
 
-/// <summary>
+/// <content>
 /// Asynchronous counterparts to the operators in <c>ResultExtensions.cs</c>. For every
 /// operation there are three shapes, so a chain never has to break out of the fluent style
 /// to <c>await</c> an intermediate step:
@@ -12,7 +12,7 @@ namespace KAM.Common.Results;
 ///   <item>a <c>Task&lt;Result&lt;T&gt;&gt;</c> + an async projection</item>
 /// </list>
 /// Example: <c>await FetchUserAsync(id).BindAsync(LoadOrdersAsync).MapAsync(Summarize)</c>.
-/// </summary>
+/// </content>
 public static partial class ResultExtensions
 {
     // ======================================================================
