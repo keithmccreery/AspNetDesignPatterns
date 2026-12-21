@@ -273,7 +273,7 @@ public class ResultUtilitiesTests
             (int n) => Result.Success($"found {n}"));
 
         // Assert
-        result.Error.Code.Should().Be("Result.NoItems");
+        result.Error.Code.Should().Be(ResultErrors.NoItems.Code);
     }
 
     [Test]

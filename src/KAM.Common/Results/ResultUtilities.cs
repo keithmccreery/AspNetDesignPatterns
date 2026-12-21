@@ -58,7 +58,7 @@ public static class ResultUtilities
 
     /// <summary>
     /// Applies <paramref name="selector"/> to each item and returns the first success; if none
-    /// succeed, returns the last failure (or a "no items" error for an empty sequence).
+    /// succeed, returns the last failure (or <see cref="ResultErrors.NoItems"/> for an empty sequence).
     /// </summary>
     public static Result<TOut> FirstSuccess<TIn, TOut>(
         IEnumerable<TIn> items,
@@ -78,7 +78,7 @@ public static class ResultUtilities
         }
 
         return lastFailure
-            ?? Result.Failure<TOut>(Error.Failure("Result.NoItems", "No items were provided."));
+            ?? Result.Failure<TOut>(ResultErrors.NoItems);
     }
 
     /// <summary>Wraps <paramref name="value"/> in a success, or the given error when the predicate fails.</summary>
