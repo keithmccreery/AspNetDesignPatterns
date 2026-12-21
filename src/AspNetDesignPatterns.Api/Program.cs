@@ -1,3 +1,4 @@
+using System.Net.Http.Headers;
 using System.Reflection;
 using System.Text.Json;
 using System.Text.Json.Serialization;
@@ -116,11 +117,13 @@ builder.Services.AddSerilog((services, configuration) =>
     }
 });
 
-// Every typed HttpClient gets a User-Agent and the standard Polly resilience pipeline.
+// Every typed HttpClient gets a User-Agent and the standard Polly resilience pipeline. The
+// User-Agent is the same name/version the telemetry reports (Nerdbank.GitVersioning's computed
+// version), so an upstream provider's logs and ours name the same build.
+ProductInfoHeaderValue userAgent = new(telemetryServiceName, telemetryServiceVersion);
 builder.Services.ConfigureHttpClientDefaults(http =>
 {
-    http.ConfigureHttpClient(client =>
-        client.DefaultRequestHeaders.UserAgent.ParseAdd("AspNetDesignPatterns/1.0"));
+    http.ConfigureHttpClient(client => client.DefaultRequestHeaders.UserAgent.Add(userAgent));
     http.AddStandardResilienceHandler();
 });
 
