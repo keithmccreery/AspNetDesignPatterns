@@ -1,5 +1,4 @@
 using System.Text.Json;
-using System.Text.Json.Serialization;
 
 using KAM.Common.HealthChecks;
 
@@ -28,13 +27,15 @@ public class HealthCheckResponseWriterTests
         return new HealthReport(entries, HealthStatus.Degraded, TimeSpan.FromMilliseconds(55));
     }
 
-    private static async Task<JsonElement> WriteAndParseAsync(HealthReport report, bool includeDetails = true)
+    // No JSON registration of any kind by default: the writer must work in any app that maps the
+    // health checks, not only one that registered a JsonSerializerOptions singleton.
+    private static async Task<JsonElement> WriteAndParseAsync(
+        HealthReport report,
+        bool includeDetails = true,
+        Action<IServiceCollection>? configure = null)
     {
         ServiceCollection services = new();
-        services.AddSingleton(new JsonSerializerOptions(JsonSerializerDefaults.Web)
-        {
-            DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull, // matches the app's real shared options
-        });
+        configure?.Invoke(services);
 
         DefaultHttpContext context = new() { RequestServices = services.BuildServiceProvider() };
         context.Response.Body = new MemoryStream();
@@ -111,15 +112,23 @@ public class HealthCheckResponseWriterTests
     }
 
     [Test]
+    public async Task Uses_the_apps_HTTP_JSON_options()
+    {
+        // Arrange & Act
+        JsonElement json = await WriteAndParseAsync(
+            Report(),
+            configure: services => services.ConfigureHttpJsonOptions(options =>
+                options.SerializerOptions.PropertyNamingPolicy = JsonNamingPolicy.SnakeCaseLower));
+
+        // Assert
+        json.TryGetProperty("total_duration_ms", out _).Should().BeTrue("the writer follows the app's JSON settings");
+    }
+
+    [Test]
     public async Task Sets_a_json_content_type()
     {
         // Arrange
-        ServiceCollection services = new();
-        services.AddSingleton(new JsonSerializerOptions(JsonSerializerDefaults.Web)
-        {
-            DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull, // matches the app's real shared options
-        });
-        DefaultHttpContext context = new() { RequestServices = services.BuildServiceProvider() };
+        DefaultHttpContext context = new() { RequestServices = new ServiceCollection().BuildServiceProvider() };
         context.Response.Body = new MemoryStream();
 
         // Act

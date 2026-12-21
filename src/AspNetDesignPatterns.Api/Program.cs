@@ -65,7 +65,8 @@ builder.Services.AddProblemDetails(options => options.CustomizeProblemDetails = 
 
 // One System.Text.Json configuration: ConfigureJsonSerializer() configures the framework's own
 // Minimal API instance, and that *same instance* is what anything injecting
-// JsonSerializerOptions (typed clients, the health-check writer) receives -- no second copy to
+// JsonSerializerOptions (the typed clients) receives, and what KAM.Common's health-check writer
+// reads through IOptions<JsonOptions> -- no second copy to
 // keep in sync, so a setting added in ConfigureJsonSerializer() can't silently miss one side.
 // Need it later in this file? Resolve it: app.Services.GetRequiredService<JsonSerializerOptions>()
 // after Build(), or from the IServiceProvider overload of a registration before it. Never `new`
