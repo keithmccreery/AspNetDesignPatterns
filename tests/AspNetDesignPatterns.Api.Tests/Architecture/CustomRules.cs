@@ -39,6 +39,14 @@ internal static class CustomRules
         IsProductionTypeNamed(reference, "Client", "Repository")
         || string.Equals(reference.Namespace, "KAM.Common.Data", StringComparison.Ordinal));
 
+    /// <summary>
+    /// The type references the API contract: a production type whose name ends in <c>Request</c>
+    /// or <c>Response</c> — what only an endpoint, a handler, a pipeline step or the contract itself
+    /// should know about.
+    /// </summary>
+    public static ICustomRule DependsOnTheApiContract { get; } = new ReferencesTypeRule(reference =>
+        IsProductionTypeNamed(reference, "Request", "Response"));
+
     private sealed class ReturnsResultRule : ICustomRule
     {
         public bool MeetsRule(TypeDefinition type) =>

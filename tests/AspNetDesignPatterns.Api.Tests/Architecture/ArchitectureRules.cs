@@ -21,6 +21,12 @@ internal static class ArchitectureRules
     public const string RootNamespace = "AspNetDesignPatterns.Api";
     public const string FeaturesNamespace = RootNamespace + ".Features";
 
+    /// <summary>
+    /// A slice's service folder — <c>…Features.&lt;Name&gt;.Services</c> (a client) or
+    /// <c>…Features.&lt;Name&gt;.Repositories</c> (a repository) — and anything beneath it.
+    /// </summary>
+    public const string ServiceFolderNamespacePattern = @"^AspNetDesignPatterns\.Api\.Features\.[^.]+\.(Services|Repositories)(\..+)?$";
+
     public static readonly Assembly ProductionAssembly = typeof(Program).Assembly;
 
     /// <summary>A fresh <see cref="Types"/> query rooted at the production assembly.</summary>

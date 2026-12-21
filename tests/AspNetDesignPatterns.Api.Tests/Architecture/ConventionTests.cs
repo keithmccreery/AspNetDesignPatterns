@@ -142,6 +142,57 @@ public class ConventionTests
     }
 
     [Test]
+    public void Services_clients_and_repositories_never_see_the_api_contract()
+    {
+        // Arrange & Act — interfaces included: IWeatherService's signature is where a request or
+        // response type would leak in.
+        TestResult result = ArchitectureRules.InProductionCode()
+            .That().ResideInNamespaceStartingWith(ArchitectureRules.FeaturesNamespace)
+            .And().HaveNameEndingWith("Service", StringComparison.Ordinal)
+            .Or().HaveNameEndingWith("Client", StringComparison.Ordinal)
+            .Or().HaveNameEndingWith("Repository", StringComparison.Ordinal)
+            .ShouldNot().MeetCustomRule(CustomRules.DependsOnTheApiContract)
+            .GetResult();
+
+        // Assert
+        ArchitectureRules.AssertRuleHolds(
+            result,
+            "a service takes plain values and returns its own model; the handler maps it to the response");
+    }
+
+    [Test]
+    public void Service_folders_never_depend_on_the_api_contract()
+    {
+        // Arrange & Act — the folder rule catches what the role rule can't see: a service model
+        // (WeatherForecast, BookRow) that grew a ToResponse() would point the mapping back the
+        // wrong way. The response maps from the model (ForecastResponse.From), never the reverse.
+        TestResult result = ArchitectureRules.InProductionCode()
+            .That().ResideInNamespaceMatching(ArchitectureRules.ServiceFolderNamespacePattern)
+            .ShouldNot().MeetCustomRule(CustomRules.DependsOnTheApiContract)
+            .GetResult();
+
+        // Assert
+        ArchitectureRules.AssertRuleHolds(
+            result,
+            "Services/ and Repositories/ sit below the API contract; the dependency points from the contract to them");
+    }
+
+    [Test]
+    public void The_api_contract_rule_can_see_a_contract_dependency()
+    {
+        // Not a rule — a check that the two rules above can fail: every handler takes a request
+        // and returns a response, so applying the rule to handlers must find them.
+        // Arrange & Act
+        TestResult result = ArchitectureRules.InProductionCode()
+            .That().ImplementInterface(typeof(IRequestHandler<,>))
+            .ShouldNot().MeetCustomRule(CustomRules.DependsOnTheApiContract)
+            .GetResult();
+
+        // Assert
+        result.FailingTypeNames.Should().Contain(name => name.EndsWith(".GetForecastHandler", StringComparison.Ordinal));
+    }
+
+    [Test]
     public void The_gateway_rule_can_see_a_gateway_dependency()
     {
         // Not a rule — a check that the rule above can fail: LibraryService uses the repository
