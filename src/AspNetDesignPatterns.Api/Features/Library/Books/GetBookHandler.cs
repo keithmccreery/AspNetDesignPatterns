@@ -1,7 +1,5 @@
 using AspNetDesignPatterns.Api.Features.Library.Services;
 
-using KAM.Common.DependencyInjection;
-
 namespace AspNetDesignPatterns.Api.Features.Library.Books;
 
 /// <summary>One book by id, or <see cref="LibraryErrors.BookNotFound"/>.</summary>

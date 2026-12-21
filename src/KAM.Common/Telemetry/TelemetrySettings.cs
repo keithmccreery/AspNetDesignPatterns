@@ -1,4 +1,4 @@
-using KAM.Common.DependencyInjection;
+using KAM.Common.DependencyInjection.Settings;
 
 namespace KAM.Common.Telemetry;
 

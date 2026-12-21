@@ -10,7 +10,8 @@ namespace AspNetDesignPatterns.Api.Features.Library;
 // where a book id belongs is a compile error instead of a 404 (or, worse, the wrong row). The
 // Library README's "Strongly typed ids" section has the whole picture.
 //
-// In the OpenAPI document they're plain integers too (IdOpenApiSchemaTransformer).
+// In the OpenAPI document they're plain integers too (KAM.Common's AddStronglyTypedIds, in
+// LibraryDependencies).
 //
 // No implicit conversions, in either direction, on purpose. int -> BookId would let a bare
 // number (or another id's .Value) through, which is the mistake these types exist to stop.

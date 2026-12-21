@@ -1,7 +1,7 @@
 # Pagination
 
 Cursor (keyset) pagination: the request and response shapes, an opaque cursor codec, and the
-shared validation rules. `Features/Library/` uses it for both of its lists.
+shared validation rules. The sample app's Library slice uses it for both of its lists.
 
 ## Files
 

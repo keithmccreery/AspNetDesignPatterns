@@ -1,4 +1,4 @@
-namespace KAM.Common.DependencyInjection;
+namespace KAM.Common.DependencyInjection.Endpoints;
 
 /// <summary>
 /// A single Minimal API endpoint. Implementations live next to the feature they belong to

@@ -4,8 +4,8 @@ using AspNetDesignPatterns.Api.Features.Library;
 using AspNetDesignPatterns.Api.Features.Library.Services;
 using AspNetDesignPatterns.Api.Features.Library.Services.LibraryDatabase;
 
-using KAM.Common.Data;
-using KAM.Common.DependencyInjection;
+using KAM.Common.Database;
+using KAM.Common.DependencyInjection.RequestHandlers;
 using KAM.Common.Results;
 
 using Microsoft.Data.Sqlite;

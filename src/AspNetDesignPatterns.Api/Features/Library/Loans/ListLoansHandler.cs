@@ -1,6 +1,5 @@
 using AspNetDesignPatterns.Api.Features.Library.Services;
 
-using KAM.Common.DependencyInjection;
 using KAM.Common.Pagination;
 
 using Microsoft.Extensions.Options;

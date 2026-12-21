@@ -32,12 +32,12 @@ internal static class CustomRules
 
     /// <summary>
     /// The type references the gateway layer: a production type whose name ends in <c>Client</c>
-    /// or <c>Repository</c>, or anything in <c>KAM.Common.Data</c> (<c>IUnitOfWork</c>,
+    /// or <c>Repository</c>, or anything in <c>KAM.Common.Database</c> (<c>IUnitOfWork</c>,
     /// <c>IDbConnectionFactory</c>) — what only a service, or the gateway itself, should touch.
     /// </summary>
     public static ICustomRule DependsOnTheGatewayLayer { get; } = new ReferencesTypeRule((_, reference) =>
         IsProductionTypeNamed(reference, "Client", "Repository")
-        || string.Equals(reference.Namespace, "KAM.Common.Data", StringComparison.Ordinal));
+        || string.Equals(reference.Namespace, "KAM.Common.Database", StringComparison.Ordinal));
 
     /// <summary>
     /// The type references the API contract: a production type whose name ends in <c>Request</c>

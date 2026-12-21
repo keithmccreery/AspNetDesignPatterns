@@ -10,7 +10,7 @@ namespace AspNetDesignPatterns.Api.Features.Weather.Services.OpenMeteo;
 /// so the instance is still "ready" — the check just surfaces the problem in the report.
 /// </summary>
 /// <remarks>
-/// Uses its own <see cref="HttpClient"/> (registered in <see cref="WeatherDependencies"/> with
+/// Uses its own <see cref="HttpClient"/> (registered in <see cref="OpenMeteoDependencies"/> with
 /// the resilience handler removed and a short timeout) so a probe is one fast request, not a
 /// retrying Polly pipeline. The result is cached for <see cref="CacheDuration"/>: <c>/health/ready</c>
 /// is anonymous, so without a cache every unauthenticated request drives one outbound call to

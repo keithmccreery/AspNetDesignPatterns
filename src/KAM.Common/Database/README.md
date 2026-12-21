@@ -1,9 +1,9 @@
-# Data
+# Database
 
 Relational data access building blocks: one connection and transaction per request, a
 transaction boundary tied to `Result`, and startup schema migrations. **Plain ADO.NET**
 (`System.Data.Common`): nothing here references a provider (SQLite, Npgsql, …) or a mapper
-(Dapper, EF Core), so the app picks both. `Features/Library/` is the worked example: SQLite +
+(Dapper, EF Core), so the app picks both. The sample app's Library slice is the worked example: SQLite +
 Dapper.
 
 ## Files
@@ -71,8 +71,10 @@ work isn't thread-safe: don't run two queries on it concurrently (`Task.WhenAll`
 ## Migrations: `SqlScriptMigrator`
 
 ```csharp
-await SqlScriptMigrator.ApplyAsync(connection, typeof(LibraryDatabaseInitializer).Assembly,
-    "AspNetDesignPatterns.Api.Features.Library.Schema.", timeProvider, cancellationToken);
+// The resource prefix is the scripts' folder as a namespace; derive it from a type that lives
+// next to them so moving the folder can't leave the migrator finding nothing.
+string prefix = typeof(LibraryDatabaseInitializer).Namespace + ".Schema.";
+await SqlScriptMigrator.ApplyAsync(connection, typeof(LibraryDatabaseInitializer).Assembly, prefix, timeProvider, cancellationToken);
 ```
 
 - Scripts are `EmbeddedResource`s (`<EmbeddedResource Include="Features\**\Schema\*.sql" />`),
@@ -90,7 +92,7 @@ await SqlScriptMigrator.ApplyAsync(connection, typeof(LibraryDatabaseInitializer
 
 ## Tests
 
-`tests/KAM.Common.Tests/Data/` runs everything against a real in-memory SQLite database
+`tests/KAM.Common.Tests/Database/` runs everything against a real in-memory SQLite database
 (`TestSupport/InMemorySqliteDatabase`), reading results on a separate connection the way
 another request would:
 

@@ -1,4 +1,4 @@
-namespace KAM.Common.DependencyInjection;
+namespace KAM.Common.DependencyInjection.Settings;
 
 /// <summary>
 /// Declares the configuration section a settings class binds to. A <c>static abstract</c>

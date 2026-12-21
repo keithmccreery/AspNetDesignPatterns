@@ -21,11 +21,16 @@ Plus `AssemblyTypeScanning.cs` at the top level — the one "find concrete types
 assemblies" step all five registration extensions above (and `../Pipeline/`'s
 `AddPipelineSteps`) share, so that filter is written and reasoned about once.
 
-The registration extensions live in namespace `Microsoft.Extensions.DependencyInjection` (so
-they surface on `IServiceCollection` without an extra `using`); `IDE0130` is suppressed on
-those files on purpose. The contracts themselves (`IEndpoint`, `ISettings`, `IDependency`,
-`IRequestHandler<,>`, `SettingsBase<T>`, …) stay in `KAM.Common.DependencyInjection` regardless of
-which subfolder they live in — the subfolder is filing, not a namespace boundary.
+The contracts follow their folders like every other namespace in the repo:
+`KAM.Common.DependencyInjection.Endpoints` (`IEndpoint`), `.RequestHandlers` (`IRequestHandler<,>`),
+`.Settings` (`SettingsBase<T>`, `ISettings`, `ISettingsSection`), `.Dependencies` (`IDependency`)
+and `.ExceptionHandling`. The host app imports the four a slice implements once, as `global using`s
+in its `GlobalUsings.cs`, so feature files don't repeat them.
+
+The registration extensions are the one exception: they live in namespace
+`Microsoft.Extensions.DependencyInjection`, so they surface on `IServiceCollection` without an
+extra `using` (the framework's own convention for `Add…` methods). `IDE0130` is suppressed on
+those files on purpose, with that reason.
 
 ## The scans (all in `Program.cs`, one line each)
 
@@ -144,7 +149,7 @@ app.MapGet("/library/books/{bookId:int}", async (
 **Deliberately not a mediator.** There's no `IMediator` / `ISender` indirection: the endpoint
 asks for the exact handler interface it needs. The reflection scan already gives "no wiring per
 feature"; a dispatcher would add a runtime lookup and hide the dependency. Concrete handlers are
-tested per feature (e.g. `Features/Weather/Forecast/GetForecastHandlerTests.cs`).
+tested per feature (e.g. the sample app's `GetForecastHandlerTests`).
 
 ## Adding a feature
 

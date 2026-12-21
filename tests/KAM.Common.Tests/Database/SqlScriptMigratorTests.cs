@@ -1,11 +1,11 @@
 using System.Reflection;
 
-using KAM.Common.Data;
+using KAM.Common.Database;
 using KAM.Common.Tests.TestSupport;
 
 using Microsoft.Data.Sqlite;
 
-namespace KAM.Common.Tests.Data;
+namespace KAM.Common.Tests.Database;
 
 /// <summary>
 /// <see cref="SqlScriptMigrator"/> against the scripts embedded from this folder's
@@ -14,8 +14,10 @@ namespace KAM.Common.Tests.Data;
 [TestFixture]
 public class SqlScriptMigratorTests
 {
-    private const string GOOD = "KAM.Common.Tests.Data.Scripts.Good.";
-    private const string BROKEN = "KAM.Common.Tests.Data.Scripts.Broken.";
+    // Embedded-resource names follow the folder, which follows this namespace, so derive them
+    // rather than repeat a string that goes stale when the folder moves.
+    private static readonly string Good = typeof(SqlScriptMigratorTests).Namespace + ".Scripts.Good.";
+    private static readonly string Broken = typeof(SqlScriptMigratorTests).Namespace + ".Scripts.Broken.";
 
     private static readonly Assembly ScriptAssembly = typeof(SqlScriptMigratorTests).Assembly;
 
@@ -38,7 +40,7 @@ public class SqlScriptMigratorTests
     public async Task Applies_every_sql_script_in_order_and_records_it()
     {
         // Act
-        IReadOnlyList<string> applied = await ApplyAsync(GOOD);
+        IReadOnlyList<string> applied = await ApplyAsync(Good);
 
         // Assert
         applied.Should().Equal("001_create.sql", "002_seed.sql");
@@ -50,10 +52,10 @@ public class SqlScriptMigratorTests
     public async Task Running_again_applies_nothing()
     {
         // Arrange
-        await ApplyAsync(GOOD);
+        await ApplyAsync(Good);
 
         // Act
-        IReadOnlyList<string> secondRun = await ApplyAsync(GOOD);
+        IReadOnlyList<string> secondRun = await ApplyAsync(Good);
 
         // Assert
         secondRun.Should().BeEmpty();
@@ -64,7 +66,7 @@ public class SqlScriptMigratorTests
     public async Task A_failing_script_is_rolled_back_whole_and_not_recorded()
     {
         // Arrange
-        Func<Task> act = () => ApplyAsync(BROKEN);
+        Func<Task> act = () => ApplyAsync(Broken);
 
         // Act & Assert
         await act.Should().ThrowAsync<SqliteException>();

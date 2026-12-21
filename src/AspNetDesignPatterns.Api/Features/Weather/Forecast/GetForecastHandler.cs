@@ -1,6 +1,5 @@
 using AspNetDesignPatterns.Api.Features.Weather.Services;
 
-using KAM.Common.DependencyInjection;
 using KAM.Common.Pipeline;
 
 namespace AspNetDesignPatterns.Api.Features.Weather.Forecast;

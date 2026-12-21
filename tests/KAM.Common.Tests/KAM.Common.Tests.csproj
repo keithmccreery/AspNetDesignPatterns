@@ -30,7 +30,7 @@
 
   <ItemGroup>
     <!-- Fixture scripts for SqlScriptMigratorTests (the .txt next to them must be ignored by it). -->
-    <EmbeddedResource Include="Data\Scripts\**\*.sql;Data\Scripts\**\*.txt" />
+    <EmbeddedResource Include="Database\Scripts\**\*.sql;Database\Scripts\**\*.txt" />
   </ItemGroup>
 
   <ItemGroup>

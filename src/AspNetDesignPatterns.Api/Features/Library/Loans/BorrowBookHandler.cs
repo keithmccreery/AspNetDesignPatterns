@@ -1,7 +1,5 @@
 using AspNetDesignPatterns.Api.Features.Library.Services;
 
-using KAM.Common.DependencyInjection;
-
 namespace AspNetDesignPatterns.Api.Features.Library.Loans;
 
 /// <summary>

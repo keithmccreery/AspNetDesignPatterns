@@ -13,7 +13,8 @@ produces **one document per API version** and supersedes a bare `services.AddOpe
 | File | Type | Purpose |
 |---|---|---|
 | `OpenApiExtensions.cs` → `MapApiReference(app, title, theme)` | `WebApplication` extension | `MapOpenApi().WithDocumentPerVersion()` serves `/openapi/v1.json` (and `/v2.json`, …) **outside Production**. In Development, `MapScalarApiReference()` also serves the UI at `/scalar`, titled `title` and colored `theme` (a Scalar theme name, e.g. `"Mars"` — a string, not `Scalar.AspNetCore.ScalarTheme`, so a caller never needs a `PackageReference` to Scalar just to pick one; an unrecognized name falls back to `ScalarTheme.Default`). Both routes are explicitly `.AllowAnonymous()`. |
-| `OpenApiExtensions.cs` → `BearerSecuritySchemeTransformer` | `IOpenApiDocumentTransformer` | Adds an HTTP `bearer` / `JSON Web Token` security scheme to `components.securitySchemes["Bearer"]` and a document-wide security requirement referencing it. Registered on the document via `.AddOpenApi(o => o.Document.AddDocumentTransformer<BearerSecuritySchemeTransformer>())`. |
+| `OpenApiExtensions.cs` → `BearerSecuritySchemeTransformer` | `IOpenApiDocumentTransformer` | Adds an HTTP `bearer` / `JSON Web Token` security scheme to `components.securitySchemes["Bearer"]` and a document-wide security requirement referencing it. Registered with `.AddOpenApi(options => options.AddBearerSecurityScheme())`, so the app never names the internal transformer. |
+| `StronglyTypedIdSchemaTransformer.cs`, via `options.AddStronglyTypedIds(typeof(BookId), …)` | `IOpenApiSchemaTransformer` | Documents strongly typed ids (`readonly record struct BookId(int Value)`) as their underlying value, the way they serialize, instead of as an object with a `Value` property. See [Strongly typed ids](#strongly-typed-ids). |
 
 ## Why the document is Production-gated
 
@@ -37,19 +38,40 @@ its own branding in; this library has none of its own to lend the UI.
 builder.Services
     .AddApiVersioning(/* … */)
     .AddApiExplorer(/* 'v'V, SubstituteApiVersionInUrl */)
-    .AddOpenApi(o => o.Document.AddDocumentTransformer<BearerSecuritySchemeTransformer>());
+    .AddOpenApi(options => options.AddBearerSecurityScheme());
 
-var app = builder.Build();
+WebApplication app = builder.Build();
 app.MapApiReference(title: "AspNetDesignPatterns API", theme: "Mars");   // /openapi/v1.json (outside Production) + /scalar (Development)
 ```
 
 - Scalar UI: `http://localhost:5139/scalar`
 - Raw document: `http://localhost:5139/openapi/v1.json`
 
+## Strongly typed ids
+
+A strongly typed id serializes as its value (`7`, not `{ "value": 7 }`), but the OpenAPI
+generator only sees a struct with a `Value` property, so without help it documents a shape that
+never appears on the wire. `AddStronglyTypedIds` fixes that for the types you list:
+
+```csharp
+// In the slice that owns the ids (an IDependency module): every API version's document.
+services.ConfigureAll<OpenApiOptions>(options => options.AddStronglyTypedIds(typeof(BookId), typeof(LoanId)));
+```
+
+- **Listed explicitly**, not found through a marker interface, so the id types don't depend on
+  this library.
+- **The format comes from `Value`'s type:** `int` → `integer`/`int32`, `long` → `integer`/`int64`,
+  `Guid` → `string`/`uuid`, `string` → `string`. Nullable ids are documented like the id.
+- **Anything else fails at startup** (`ArgumentException` when the transformer is built), rather
+  than being documented wrongly.
+
 ## Tests
 
 - `tests/KAM.Common.Tests/OpenApi/BearerSecuritySchemeTransformerTests.cs` — the transformer adds the
   bearer scheme to `components` and a document-wide security requirement referencing it.
+- `tests/KAM.Common.Tests/OpenApi/StronglyTypedIdSchemaTransformerTests.cs` — each supported
+  `Value` type gets its schema type and format with the wrapper's properties removed; a nullable
+  id like the id; other types untouched; an unsupported or `Value`-less type rejected when built.
 - `tests/KAM.Common.Tests/OpenApi/OpenApiExposureTests.cs` — `MapApiReference` serves the document
   outside Production and hides it in Production; serves Scalar only in Development; accepts a
   caller-supplied title/theme; an unrecognized theme name falls back instead of throwing. Built

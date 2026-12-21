@@ -1,6 +1,9 @@
 using FluentValidation;
 
-using KAM.Common.DependencyInjection;
+using KAM.Common.DependencyInjection.Dependencies;
+using KAM.Common.DependencyInjection.Endpoints;
+using KAM.Common.DependencyInjection.RequestHandlers;
+using KAM.Common.DependencyInjection.Settings;
 using KAM.Common.Pipeline;
 
 using Microsoft.Extensions.Diagnostics.HealthChecks;

@@ -1,7 +1,5 @@
 using AspNetDesignPatterns.Api.Features.Library.Services;
 
-using KAM.Common.DependencyInjection;
-
 namespace AspNetDesignPatterns.Api.Features.Library.Loans;
 
 /// <summary>One of the caller's loans, or <see cref="LibraryErrors.LoanNotFound"/>.</summary>

@@ -3,7 +3,7 @@ using FluentValidation.Results;
 
 using Microsoft.Extensions.Options;
 
-namespace KAM.Common.DependencyInjection;
+namespace KAM.Common.DependencyInjection.Settings;
 
 /// <summary>
 /// Validates a <see cref="SettingsBase{T}"/> instance: with the registered FluentValidation

@@ -1,6 +1,6 @@
 using System.Data.Common;
 
-namespace KAM.Common.Data;
+namespace KAM.Common.Database;
 
 /// <summary>
 /// One database connection, and at most one transaction, shared by everything in a DI scope

@@ -4,7 +4,7 @@ Request validation with [FluentValidation](https://docs.fluentvalidation.net), a
 the **HTTP edge** (an endpoint filter) and **inside a service or pipeline step** (a `Result`).
 
 Validators themselves live next to the request model they validate, in the feature slice —
-e.g. `Features/Weather/Forecast/GetForecastRequest.cs`. They are reflection-registered at startup by
+e.g. the sample app's `GetForecastRequest`. They are reflection-registered at startup by
 `AddValidatorsFromAssembly(...)` in `Program.cs`.
 
 ## Files
@@ -23,7 +23,7 @@ app.MapGet("/weather/forecast", Handler)
    .ValidateRequest<GetForecastRequest>();   // filter + OpenAPI 400
 
 // Inside a service / pipeline step
-var validation = _validator.ValidateAsResult(command);
+Result validation = _validator.ValidateAsResult(command);
 if (validation.IsFailure) return validation;   // ValidationError -> 400 ProblemDetails downstream
 ```
 

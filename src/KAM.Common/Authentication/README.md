@@ -30,7 +30,7 @@ tightening (or, for a test environment, loosening) token validation doesn't need
 ## Why the policy name and the scope value are separate constants
 
 Which policies and scopes exist is the consuming app's business, so their constants live in
-the app's feature slice, not here — e.g. `Features/Weather/WeatherAuthorization.cs`, and the
+the app's feature slice, not here — e.g. the sample app's `WeatherAuthorization.cs`, and the
 scopes a dev token carries come from `Jwt:DevTokenScopes` (set in the app's
 `appsettings.Development.json`). `WeatherPolicies.Read` names the *policy*;
 `WeatherScopes.Read` is the *scope claim value* the policy's config (`Authorization:Policies:WeatherRead:RequiredScopes` in
