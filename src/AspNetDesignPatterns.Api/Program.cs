@@ -12,7 +12,6 @@ using FluentValidation;
 
 using KAM.Common.Authentication;
 using KAM.Common.Authorization;
-using KAM.Common.Configuration;
 using KAM.Common.Cors;
 using KAM.Common.HealthChecks;
 using KAM.Common.Logging;
@@ -39,10 +38,6 @@ builder.Host.UseDefaultServiceProvider(options =>
     options.ValidateOnBuild = true;
     options.ValidateScopes = true;
 });
-
-// "Where and how am I running" — built once and shared, for code that branches on it.
-AppEnvironment appEnvironment = new(builder.Environment);
-builder.Services.AddSingleton(appEnvironment);
 
 // Bound directly from configuration (not via IOptions<T>) because both the Serilog sink below
 // and AddAppTelemetry() need it before the DI container is built. It's also a normal

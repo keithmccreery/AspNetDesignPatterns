@@ -122,7 +122,7 @@ src/AspNetDesignPatterns.Api/          the host — depends on the project below
 src/KAM.Common/             reusable, no reference to the project above — see its own README
   DependencyInjection/       reflection-registration conventions — see DependencyInjection/README.md
   Authentication/ Authorization/ Cors/ Results/ Pipeline/ FluentValidations/ Logging/
-  OpenApi/ Configuration/ HealthChecks/ Telemetry/ Database/ Pagination/  cross-cutting building blocks,
+  OpenApi/ HealthChecks/ Telemetry/ Database/ Pagination/  cross-cutting building blocks,
                              one top-level folder per concern (each has its own README.md)
 tests/AspNetDesignPatterns.Api.Tests/  tests AspNetDesignPatterns.Api (+ the two wired together)
   GlobalTestSetup.cs         [SetUpFixture] owning the one shared WebApplicationFactory
@@ -164,7 +164,6 @@ next to the code. `src/KAM.Common/README.md` and `DependencyInjection/README.md`
 | **System.Text.Json** | One configuration (`ConfigureJsonSerializer`) applied to the framework's Minimal API instance, and that same instance registered as the `JsonSerializerOptions` everything else injects. | `Program.cs` (`ConfigureJsonSerializer`) |
 | **HttpClient + Polly** | `ConfigureHttpClientDefaults(... AddStandardResilienceHandler())` gives every typed client retry / circuit-breaker / timeout. | `Program.cs`, [`Features/Weather/Services/OpenMeteo/OpenMeteoDependencies.cs`](src/AspNetDesignPatterns.Api/Features/Weather/Services/OpenMeteo/OpenMeteoDependencies.cs) |
 | **`.env` files** | `DotNetEnv` loads `.env` into environment variables before configuration is built. | `Program.cs`, [`.env.example`](src/AspNetDesignPatterns.Api/.env.example) |
-| **Environment model** | `AppEnvironment` — a small "where/how am I running" view (env name, containerized) for startup code to branch on. | [`Configuration/AppEnvironment.cs`](src/KAM.Common/Configuration/AppEnvironment.cs) |
 | **AuthN (JWT bearer)** | Bearer token validation configured from `JwtOptions` (issuer/audience/lifetime toggles, clock skew, claim-type overrides), `JwtBearerEvents` logging, a Development-only dev-token endpoint (with its own request validator). | [`Authentication/`](src/KAM.Common/Authentication) |
 | **AuthZ (config-driven policies)** | Named authorization policies — required scopes/roles/claims, plus custom requirements — defined in `appsettings.json`, not hardcoded C#; scopes checked via a space-delimited-claim-aware helper so it works against a real IdP, not just this app's own tokens; a **deny-by-default fallback policy**; a worked custom `IAuthorizationRequirement` example (`ValidClientIdRequirement`). | [`Authorization/`](src/KAM.Common/Authorization) |
 | **CORS** | A single named policy configured from `appsettings.json`; `"*"` means "any" for headers/methods (not a literal value), and a `"*"` origin can't combine with credentials — both enforced at startup, not as a runtime browser surprise. | [`Cors/`](src/KAM.Common/Cors) |
