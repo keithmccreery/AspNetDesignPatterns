@@ -111,7 +111,9 @@ Optional: `docker compose up -d` runs a local OTLP collector (.NET Aspire Dashbo
   A service method may be a pass-through; it still exists, because it's where exceptions stop.
   A service takes plain values and returns its own model (Library's `BookRow`/`LoanRow`,
   Weather's `WeatherForecast`), never the endpoint's request or response types — the handler
-  maps to the response DTO.
+  maps to the response DTO through the DTO's `internal static From(model)` (e.g.
+  `BookResponse.From(BookRow)`), so the dependency points from the API contract to the service
+  model, never back.
   Handlers and pipeline steps never touch a client, repository or `IUnitOfWork` (enforced by
   an architecture test).
 - **`Program.cs`** is a deliberately flat, banner-organized composition root — **do not**

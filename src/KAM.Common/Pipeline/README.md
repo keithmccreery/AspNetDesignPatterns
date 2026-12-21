@@ -59,7 +59,7 @@ internal sealed class GetForecastHandler(IPipelineFactory factory) : IRequestHan
             .Build();
 
         var result = await pipeline.ExecuteAsync(ctx, ct);
-        return result.IsFailure ? Result.Failure<ForecastResponse>(result.Error) : ToResponse(ctx.Forecast!);
+        return result.IsFailure ? Result.Failure<ForecastResponse>(result.Error) : ForecastResponse.From(ctx.Forecast!);
     }
 }
 ```

@@ -44,19 +44,6 @@ internal sealed class GetForecastHandler : IRequestHandler<GetForecastRequest, F
             return Result.Failure<ForecastResponse>(WeatherErrors.NoResponse);
         }
 
-        return Result.Success(ToResponse(context.Forecast));
+        return Result.Success(ForecastResponse.From(context.Forecast));
     }
-
-    // The handler owns the API contract, so the service's model is mapped to it here, not in the
-    // service: the response can change shape without the service knowing.
-    private static ForecastResponse ToResponse(WeatherForecast forecast) =>
-        new(
-            forecast.Latitude,
-            forecast.Longitude,
-            forecast.Timezone,
-            [.. forecast.Days.Select(day => new DailyForecast(
-                day.Date,
-                day.TemperatureMaxC,
-                day.TemperatureMinC,
-                day.PrecipitationMm))]);
 }

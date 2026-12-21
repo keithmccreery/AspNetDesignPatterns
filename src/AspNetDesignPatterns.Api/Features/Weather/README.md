@@ -26,8 +26,8 @@ folders.
 |---|---|
 | `GetForecastEndpoint.cs` | `IEndpoint` — maps the route, wires auth + validation, then `handler.HandleAsync(…).LogOnFailureAsync(logger).ToHttpResultAsync()` (async `Result` chain). |
 | `GetForecastRequest.cs` | Request model (`[AsParameters]`) **and** its `AbstractValidator` — the one owner of every request rule, including the forecast window (`WeatherOptions.MaxForecastDays`, injected). |
-| `ForecastResponse.cs` | The API's response contract — independent of the upstream shape. |
-| `GetForecastHandler.cs` | `IRequestHandler` — composes and runs the pipeline via `IPipelineFactory`, then maps the `WeatherForecast` to `ForecastResponse`. |
+| `ForecastResponse.cs` | The API's response contract — independent of the upstream shape and the service's model; `internal static From(WeatherForecast)` maps from the latter, like Library's `BookResponse.From`. |
+| `GetForecastHandler.cs` | `IRequestHandler` — composes and runs the pipeline via `IPipelineFactory`, then returns `ForecastResponse.From(forecast)`. |
 | `ForecastPipeline.cs` | `ForecastContext` + the middleware steps (fetch → round). |
 
 **`Services/`**: the service, its gateway, and the upstream's shape.
@@ -72,7 +72,7 @@ Pipeline<ForecastContext>.ExecuteAsync   ← Shared/Pipeline  (middleware: each 
   └─ RoundTemperaturesStep     → runs AFTER `next`: rounds context.Forecast temperatures
   │
   ▼
-GetForecastHandler            → context.Forecast → ForecastResponse (the handler owns the API contract)
+GetForecastHandler            → ForecastResponse.From(context.Forecast)
   │
   ▼
 Task<Result<ForecastResponse>>
