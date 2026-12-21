@@ -2,6 +2,7 @@ using KAM.Common.Telemetry;
 
 using Microsoft.Extensions.DependencyInjection;
 
+using OpenTelemetry;
 using OpenTelemetry.Metrics;
 using OpenTelemetry.Trace;
 
@@ -25,6 +26,26 @@ public class TelemetryExtensionsTests
         {
             provider.GetService<TracerProvider>().Should().NotBeNull();
             provider.GetService<MeterProvider>().Should().NotBeNull();
+        }
+    }
+
+    [Test]
+    public void AddAppTelemetry_tags_the_resource_with_the_host_name()
+    {
+        // Arrange
+        ServiceCollection services = new();
+        services.AddAppTelemetry(new TelemetrySettings { Enabled = true, ServiceName = "test-service" });
+        using ServiceProvider provider = services.BuildServiceProvider();
+
+        // Act
+        Dictionary<string, object> attributes = provider.GetRequiredService<TracerProvider>()
+            .GetResource().Attributes.ToDictionary(attribute => attribute.Key, attribute => attribute.Value, StringComparer.Ordinal);
+
+        // Assert — one host.name per instance, so several instances' signals can be told apart.
+        using (new AssertionScope())
+        {
+            attributes.Should().Contain("host.name", Environment.MachineName);
+            attributes.Should().Contain("service.name", "test-service");
         }
     }
 

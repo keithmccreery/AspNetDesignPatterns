@@ -110,6 +110,8 @@ builder.Services.AddSerilog((services, configuration) =>
                 options.ResourceAttributes["service.version"] = telemetryServiceVersion;
             }
 
+            options.ResourceAttributes["host.name"] = TelemetryExtensions.ResolveHostName();
+
             if (telemetry.OtlpEndpoint is not null)
             {
                 options.Endpoint = telemetry.OtlpEndpoint;
