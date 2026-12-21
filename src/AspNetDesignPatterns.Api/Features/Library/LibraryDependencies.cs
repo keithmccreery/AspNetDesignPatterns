@@ -1,3 +1,5 @@
+using AspNetDesignPatterns.Api.Features.Library.Repositories;
+
 using Dapper;
 
 using KAM.Common.Data;

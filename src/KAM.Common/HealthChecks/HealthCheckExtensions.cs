@@ -7,7 +7,7 @@ namespace KAM.Common.HealthChecks;
 /// Maps the two health probes. The health-check <em>services</em> are enabled by a bare
 /// <c>builder.Services.AddHealthChecks()</c> in <c>Program.cs</c> (framework API, like
 /// <c>AddHttpContextAccessor()</c>); individual checks self-register from the slice that owns
-/// them — see <c>Features/Weather/WeatherProviderHealthCheck.cs</c>.
+/// them — see <c>Features/Weather/Services/WeatherProviderHealthCheck.cs</c>.
 /// </summary>
 public static class HealthCheckExtensions
 {

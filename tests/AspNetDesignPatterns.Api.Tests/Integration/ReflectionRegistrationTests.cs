@@ -1,5 +1,10 @@
 using AspNetDesignPatterns.Api.Features.Library;
+using AspNetDesignPatterns.Api.Features.Library.Books;
+using AspNetDesignPatterns.Api.Features.Library.Loans;
+using AspNetDesignPatterns.Api.Features.Library.Repositories;
 using AspNetDesignPatterns.Api.Features.Weather;
+using AspNetDesignPatterns.Api.Features.Weather.Forecast;
+using AspNetDesignPatterns.Api.Features.Weather.Services;
 
 using FluentValidation;
 

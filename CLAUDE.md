@@ -60,7 +60,12 @@ Optional: `docker compose up -d` runs a local OTLP collector (.NET Aspire Dashbo
   takes a `ProjectReference` on `KAM.Common`; never the other way round.
 - **Vertical slices** under `Features/<Name>/` (in `AspNetDesignPatterns.Api`) — each owns its
   endpoint, request+validator, response DTO, handler, service, client or repository, options,
-  pipeline steps.
+  pipeline steps. Inside a slice, one sub-folder per **resource** (`Library/Books/`,
+  `Library/Loans/`, `Weather/Forecast/`) holds its endpoints, handlers, requests and responses;
+  the service and its gateway, with their models, go in **`Services/`** (a client) or
+  **`Repositories/`** (a repository and its database plumbing); slice-wide types (`<Name>Errors`,
+  options, authorization, the `IDependency`, shared ids) stay at the slice root. Namespaces
+  follow the folders — never suppress IDE0130.
 - **Cross-cutting building blocks** (in `KAM.Common`) — one top-level folder per concern
   (`Results/`, `Pipeline/`, `Authentication/`, `Authorization/`, `Cors/`, `HealthChecks/`,
   `OpenApi/`, `Logging/`, `FluentValidations/`, `Configuration/`, `Telemetry/`,
@@ -104,6 +109,9 @@ Optional: `docker compose up -d` runs a local OTLP collector (.NET Aspire Dashbo
   `Weather` is endpoint → handler → pipeline → `IWeatherService` → `IWeatherClient`; `Library`
   is endpoint → handler → `ILibraryService` → `ILibraryRepository` (Dapper over `IUnitOfWork`).
   A service method may be a pass-through; it still exists, because it's where exceptions stop.
+  A service takes plain values and returns its own model (Library's `BookRow`/`LoanRow`,
+  Weather's `WeatherForecast`), never the endpoint's request or response types — the handler
+  maps to the response DTO.
   Handlers and pipeline steps never touch a client, repository or `IUnitOfWork` (enforced by
   an architecture test).
 - **`Program.cs`** is a deliberately flat, banner-organized composition root — **do not**

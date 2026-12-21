@@ -1,6 +1,7 @@
 using System.Data.Common;
 
 using AspNetDesignPatterns.Api.Features.Library;
+using AspNetDesignPatterns.Api.Features.Library.Repositories;
 
 using KAM.Common.Data;
 using KAM.Common.DependencyInjection;
@@ -24,7 +25,7 @@ internal sealed class LibraryTestDatabase : IDbConnectionFactory, IDisposable
     /// <summary>The clock every handler sees.</summary>
     public static readonly DateTimeOffset Now = new(2026, 11, 15, 12, 0, 0, TimeSpan.Zero);
 
-    private const string SCHEMA_PREFIX = "AspNetDesignPatterns.Api.Features.Library.Schema.";
+    private const string SCHEMA_PREFIX = "AspNetDesignPatterns.Api.Features.Library.Repositories.Schema.";
 
     private readonly SqliteConnection _keepAlive;
     private readonly ServiceProvider _services;

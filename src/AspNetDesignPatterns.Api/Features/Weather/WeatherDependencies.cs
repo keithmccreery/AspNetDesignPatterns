@@ -1,3 +1,5 @@
+using AspNetDesignPatterns.Api.Features.Weather.Services;
+
 using KAM.Common.DependencyInjection;
 using KAM.Common.HealthChecks;
 

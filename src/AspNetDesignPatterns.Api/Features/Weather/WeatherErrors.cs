@@ -17,7 +17,7 @@ internal static class WeatherErrors
         "The weather provider is currently unavailable. Please retry shortly.");
 
     /// <summary>
-    /// The forecast pipeline succeeded without setting a response — a bug in a pipeline step,
+    /// The forecast pipeline succeeded without setting a forecast — a bug in a pipeline step,
     /// not something a caller can cause (HTTP 500).
     /// </summary>
     public static readonly Error NoResponse = Error.Failure(
