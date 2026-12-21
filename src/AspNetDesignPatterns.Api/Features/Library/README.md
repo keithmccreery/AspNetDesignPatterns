@@ -40,11 +40,10 @@ above that folder knows the database is SQLite. The unit of work and the migrato
 |---|---|
 | `LibraryIds.cs` | `BookId` and `LoanId`, the strongly typed ids. See [Strongly typed ids](#strongly-typed-ids). |
 | `MemberId.cs` | The caller, from the token's `sub` claim — bound into request records by `BindAsync`, so handlers never see a `ClaimsPrincipal`. |
-| `IdOpenApiSchemaTransformer.cs` | Documents the typed ids as plain integers in the OpenAPI document. |
 | `LibraryErrors.cs` | Every `Error` the slice returns. |
 | `LibraryAuthorization.cs` | `LibraryPolicies` / `LibraryScopes`. |
 | `LibraryOptions.cs` | `ConnectionString`, `DefaultPageSize` (20), `MaxPageSize` (100), `LoanPeriod` (14 days) + validator. |
-| `LibraryDependencies.cs` | `IDependency`: `ILibraryService` → `LibraryService`, the clock, and the OpenAPI id transformer. The database registers itself (see `LibraryDatabaseDependencies` below). |
+| `LibraryDependencies.cs` | `IDependency`: `ILibraryService` → `LibraryService`, the clock, and the OpenAPI id schemas (`AddStronglyTypedIds`). The database registers itself (see `LibraryDatabaseDependencies` below). |
 
 **`Books/` and `Loans/`**: the endpoints, one resource per folder.
 
@@ -231,7 +230,7 @@ apply is the point:
 
 | | What it sees | Why |
 |---|---|---|
-| **The wire** (URLs, JSON, cursors, OpenAPI) | Plain integers: `/books/7`, `"id": 7`, `"bookId": 7` | Clients don't know or care about the types, so the API contract is unchanged. Response DTOs and cursors keep `int` properties: they *are* the wire. `IdOpenApiSchemaTransformer` documents the types as `integer`/`int32`, not as the struct. |
+| **The wire** (URLs, JSON, cursors, OpenAPI) | Plain integers: `/books/7`, `"id": 7`, `"bookId": 7` | Clients don't know or care about the types, so the API contract is unchanged. Response DTOs and cursors keep `int` properties: they *are* the wire. KAM.Common's `AddStronglyTypedIds` (registered in `LibraryDependencies`) documents the types as `integer`/`int32`, not as the struct. |
 | **The edge** (binding the request) | `string` → `BookId`, once | The route value binds straight into the request record (`GetBookRequest(BookId BookId)`) through the type's `TryParse`, so there's never a bare `int` to mix up. A rule every id must meet could live in `TryParse` too, applied to every endpoint at once. Here it accepts any integer, as the `{bookId:int}` route constraint did: an id that matches nothing is still a 404. |
 | **Inside** (handler → service → repository → rows) | `BookId`, `LoanId` everywhere | The id passes through four layers, and each one is a chance to pass the wrong `int`. Tests often wouldn't catch it, because in a small test database book 1 and loan 1 both exist. |
 | **The database** | `INTEGER` columns | Another wire. `IdTypeHandler<TId>` lets Dapper read a column into a typed id and send one as a parameter, so the repository never unwraps an id by hand. |

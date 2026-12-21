@@ -62,6 +62,20 @@ public static class OpenApiExtensions
         options.Document.AddDocumentTransformer<BearerSecuritySchemeTransformer>();
         return options;
     }
+
+    /// <summary>
+    /// Documents each of <paramref name="idTypes"/> (strongly typed ids such as
+    /// <c>readonly record struct BookId(int Value)</c>) as its underlying value in every schema,
+    /// the way it's serialized, instead of as an object with a <c>Value</c> property.
+    /// </summary>
+    /// <exception cref="ArgumentException">An id type has no <c>Value</c> property, or one that
+    /// isn't an <c>int</c>, <c>long</c>, <c>Guid</c> or <c>string</c>.</exception>
+    public static OpenApiOptions AddStronglyTypedIds(this OpenApiOptions options, params Type[] idTypes)
+    {
+        ArgumentNullException.ThrowIfNull(options);
+        options.AddSchemaTransformer(new StronglyTypedIdSchemaTransformer(idTypes));
+        return options;
+    }
 }
 
 /// <summary>Adds a JWT bearer security scheme to the OpenAPI document so Scalar shows an "Authorize" box.</summary>
