@@ -1,6 +1,7 @@
 using AspNetDesignPatterns.Api.Features.Weather;
 using AspNetDesignPatterns.Api.Features.Weather.Forecast;
 using AspNetDesignPatterns.Api.Features.Weather.Services;
+using AspNetDesignPatterns.Api.Features.Weather.Services.OpenMeteo;
 
 using KAM.Common.Pipeline;
 using KAM.Common.Results;
@@ -37,9 +38,8 @@ public class GetForecastHandlerTests
     public async Task Runs_the_pipeline_and_rounds_temperatures()
     {
         // Arrange
-        _client.GetForecastAsync(default, default, default, default).ReturnsForAnyArgs(new OpenMeteoForecast(
-            1, 2, "UTC",
-            new OpenMeteoDaily([new DateOnly(2026, 9, 9)], [20.148], [10.052], [0.0])));
+        _client.GetForecastAsync(default, default, default, default).ReturnsForAnyArgs(new WeatherForecast(
+            1, 2, "UTC", [new ForecastDay(new DateOnly(2026, 9, 9), 20.148, 10.052, 0.0)]));
 
         // Act
         Result<ForecastResponse> result = await CreateHandler().HandleAsync(new GetForecastRequest(1, 2, 1), CancellationToken.None);
@@ -57,9 +57,12 @@ public class GetForecastHandlerTests
     public async Task Maps_the_service_forecast_to_the_response_contract()
     {
         // Arrange
-        _client.GetForecastAsync(default, default, default, default).ReturnsForAnyArgs(new OpenMeteoForecast(
+        _client.GetForecastAsync(default, default, default, default).ReturnsForAnyArgs(new WeatherForecast(
             52.5, 13.4, "Europe/Berlin",
-            new OpenMeteoDaily([new DateOnly(2026, 9, 9), new DateOnly(2026, 9, 10)], [20.0, 21.0], [10.0, 11.0], [0.0, 2.5])));
+            [
+                new ForecastDay(new DateOnly(2026, 9, 9), 20.0, 10.0, 0.0),
+                new ForecastDay(new DateOnly(2026, 9, 10), 21.0, 11.0, 2.5),
+            ]));
 
         // Act
         Result<ForecastResponse> result = await CreateHandler().HandleAsync(new GetForecastRequest(52.5, 13.4, 2), CancellationToken.None);

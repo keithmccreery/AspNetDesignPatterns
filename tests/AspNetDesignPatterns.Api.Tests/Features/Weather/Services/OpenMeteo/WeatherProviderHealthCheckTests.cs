@@ -1,13 +1,13 @@
 using System.Net;
 
-using AspNetDesignPatterns.Api.Features.Weather.Services;
+using AspNetDesignPatterns.Api.Features.Weather.Services.OpenMeteo;
 
 using AspNetDesignPatterns.Api.Tests.TestSupport;
 
 using Microsoft.Extensions.Caching.Memory;
 using Microsoft.Extensions.Diagnostics.HealthChecks;
 
-namespace AspNetDesignPatterns.Api.Tests.Features.Weather.Services;
+namespace AspNetDesignPatterns.Api.Tests.Features.Weather.Services.OpenMeteo;
 
 [TestFixture]
 public class WeatherProviderHealthCheckTests

@@ -1,6 +1,6 @@
 using System.Data.Common;
 
-namespace AspNetDesignPatterns.Api.Features.Library.Repositories;
+namespace AspNetDesignPatterns.Api.Features.Library.Services.LibraryDatabase;
 
 /// <summary>
 /// The Library slice's gateway to its database: the counterpart of <c>IWeatherClient</c>. SQL
@@ -57,36 +57,4 @@ internal interface ILibraryRepository
 
     /// <summary>Puts one copy of the book back on the shelf; the counterpart of <see cref="TryTakeCopyAsync"/>.</summary>
     Task ReturnCopyAsync(BookId bookId, CancellationToken cancellationToken);
-}
-
-/// <summary>A <c>books</c> row.</summary>
-internal sealed class BookRow
-{
-    public BookId Id { get; init; }
-
-    public string Title { get; init; } = string.Empty;
-
-    public string Author { get; init; } = string.Empty;
-
-    public int PublishedYear { get; init; }
-
-    public int TotalCopies { get; init; }
-
-    public int AvailableCopies { get; init; }
-}
-
-/// <summary>A <c>loans</c> row joined to its book's title.</summary>
-internal sealed class LoanRow
-{
-    public LoanId Id { get; init; }
-
-    public BookId BookId { get; init; }
-
-    public string BookTitle { get; init; } = string.Empty;
-
-    public DateTimeOffset BorrowedAt { get; init; }
-
-    public DateTimeOffset DueAt { get; init; }
-
-    public DateTimeOffset? ReturnedAt { get; init; }
 }

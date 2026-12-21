@@ -1,7 +1,8 @@
 using System.Data.Common;
 
 using AspNetDesignPatterns.Api.Features.Library;
-using AspNetDesignPatterns.Api.Features.Library.Repositories;
+using AspNetDesignPatterns.Api.Features.Library.Services;
+using AspNetDesignPatterns.Api.Features.Library.Services.LibraryDatabase;
 
 using KAM.Common.Data;
 using KAM.Common.DependencyInjection;
@@ -15,7 +16,7 @@ namespace AspNetDesignPatterns.Api.Tests.TestSupport;
 
 /// <summary>
 /// A private in-memory SQLite database with the Library slice's real schema, plus a DI container
-/// wired by the slice's real <see cref="LibraryDependencies"/>. <see cref="SendAsync{TRequest,TResponse}"/>
+/// wired by the slice's real <see cref="LibraryDependencies"/> and <see cref="LibraryDatabaseDependencies"/>. <see cref="SendAsync{TRequest,TResponse}"/>
 /// (a handler) and <see cref="CallAsync{T}"/> (the service) each run in their own scope — their own
 /// connection and unit of work, like a request.
 /// Starts with no books (the seed script's rows are deleted) so each test states its own data.
@@ -25,7 +26,9 @@ internal sealed class LibraryTestDatabase : IDbConnectionFactory, IDisposable
     /// <summary>The clock every handler sees.</summary>
     public static readonly DateTimeOffset Now = new(2026, 11, 15, 12, 0, 0, TimeSpan.Zero);
 
-    private const string SCHEMA_PREFIX = "AspNetDesignPatterns.Api.Features.Library.Repositories.Schema.";
+    // Derived the way LibraryDatabaseInitializer derives it, so moving the initializer and its
+    // Schema/ folder together can't leave the tests applying no scripts.
+    private static readonly string SchemaPrefix = typeof(LibraryDatabaseInitializer).Namespace + ".Schema.";
 
     private readonly SqliteConnection _keepAlive;
     private readonly ServiceProvider _services;
@@ -42,6 +45,7 @@ internal sealed class LibraryTestDatabase : IDbConnectionFactory, IDisposable
         services.AddSingleton(Options.Create(options));
         services.AddLogging();
         new LibraryDependencies().RegisterServices(services);
+        new LibraryDatabaseDependencies().RegisterServices(services);
         services.AddRequestHandlers(typeof(LibraryDependencies).Assembly);
         _services = services.BuildServiceProvider();
     }
@@ -57,7 +61,7 @@ internal sealed class LibraryTestDatabase : IDbConnectionFactory, IDisposable
     {
         LibraryTestDatabase database = new(options ?? new LibraryOptions(), connectionFactory);
         await SqlScriptMigrator.ApplyAsync(
-            database._keepAlive, typeof(LibraryDependencies).Assembly, SCHEMA_PREFIX, TimeProvider.System, CancellationToken.None);
+            database._keepAlive, typeof(LibraryDependencies).Assembly, SchemaPrefix, TimeProvider.System, CancellationToken.None);
         database.Execute("DELETE FROM books;");
         return database;
     }

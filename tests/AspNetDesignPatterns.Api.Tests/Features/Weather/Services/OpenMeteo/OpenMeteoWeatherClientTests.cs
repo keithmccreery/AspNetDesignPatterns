@@ -2,6 +2,7 @@ using System.Net;
 using System.Text.Json;
 
 using AspNetDesignPatterns.Api.Features.Weather.Services;
+using AspNetDesignPatterns.Api.Features.Weather.Services.OpenMeteo;
 
 using AspNetDesignPatterns.Api.Tests.TestSupport;
 
@@ -9,7 +10,7 @@ using Polly.CircuitBreaker;
 using Polly.RateLimiting;
 using Polly.Timeout;
 
-namespace AspNetDesignPatterns.Api.Tests.Features.Weather.Services;
+namespace AspNetDesignPatterns.Api.Tests.Features.Weather.Services.OpenMeteo;
 
 [TestFixture]
 public class OpenMeteoWeatherClientTests
@@ -61,20 +62,23 @@ public class OpenMeteoWeatherClientTests
     }
 
     [Test]
-    public async Task Returns_the_deserialized_forecast_on_success()
+    public async Task Maps_the_provider_payload_to_the_service_model()
     {
         // Arrange
         (OpenMeteoWeatherClient client, _) = CreateClient(new StubHttpMessageHandler(HttpStatusCode.OK, WELL_FORMED_BODY));
 
         // Act
-        OpenMeteoForecast forecast = await client.GetForecastAsync(52.5, 13.4, 2, CancellationToken.None);
+        WeatherForecast forecast = await client.GetForecastAsync(52.5, 13.4, 2, CancellationToken.None);
 
-        // Assert
-        using (new AssertionScope())
-        {
-            forecast.Daily!.Time.Should().HaveCount(2);
-            forecast.Daily.TemperatureMax[0].Should().Be(20.1);
-        }
+        // Assert — the provider's parallel daily arrays become one ForecastDay per date.
+        forecast.Should().BeEquivalentTo(new WeatherForecast(
+            52.5,
+            13.4,
+            "UTC",
+            [
+                new ForecastDay(new DateOnly(2026, 9, 9), 20.1, 10.4, 0.0),
+                new ForecastDay(new DateOnly(2026, 9, 10), 21.2, 11.9, 2.5),
+            ]));
     }
 
     // 400 included: the validator bounds every parameter, so a 400 is open-meteo rejecting a

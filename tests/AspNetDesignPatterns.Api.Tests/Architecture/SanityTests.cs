@@ -73,7 +73,7 @@ public class SanityTests
     }
 
     [Test]
-    public void Both_kinds_of_service_folder_are_discovered()
+    public void The_services_folders_and_their_gateway_sub_folders_are_discovered()
     {
         // Arrange & Act
         IEnumerable<string?> namespaces = ArchitectureRules.InProductionCode()
@@ -84,6 +84,11 @@ public class SanityTests
 
         // Assert — a typo in the pattern would make the service-folder rule pass vacuously.
         namespaces.Should().Contain(
-            [ArchitectureRules.FeaturesNamespace + ".Weather.Services", ArchitectureRules.FeaturesNamespace + ".Library.Repositories"]);
+            [
+                ArchitectureRules.FeaturesNamespace + ".Weather.Services",
+                ArchitectureRules.FeaturesNamespace + ".Weather.Services.OpenMeteo",
+                ArchitectureRules.FeaturesNamespace + ".Library.Services",
+                ArchitectureRules.FeaturesNamespace + ".Library.Services.LibraryDatabase",
+            ]);
     }
 }

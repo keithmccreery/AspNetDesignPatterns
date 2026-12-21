@@ -4,7 +4,7 @@ using Dapper;
 
 using KAM.Common.Data;
 
-namespace AspNetDesignPatterns.Api.Features.Library.Repositories;
+namespace AspNetDesignPatterns.Api.Features.Library.Services.LibraryDatabase;
 
 /// <summary>
 /// <see cref="ILibraryRepository"/> with Dapper over the request's <see cref="IUnitOfWork"/>

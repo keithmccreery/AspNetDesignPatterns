@@ -22,10 +22,10 @@ internal static class ArchitectureRules
     public const string FeaturesNamespace = RootNamespace + ".Features";
 
     /// <summary>
-    /// A slice's service folder — <c>…Features.&lt;Name&gt;.Services</c> (a client) or
-    /// <c>…Features.&lt;Name&gt;.Repositories</c> (a repository) — and anything beneath it.
+    /// A slice's <c>Services/</c> folder — <c>…Features.&lt;Name&gt;.Services</c> — and the gateway
+    /// sub-folders beneath it (<c>…Services.LibraryDatabase</c>, <c>…Services.OpenMeteo</c>).
     /// </summary>
-    public const string ServiceFolderNamespacePattern = @"^AspNetDesignPatterns\.Api\.Features\.[^.]+\.(Services|Repositories)(\..+)?$";
+    public const string ServiceFolderNamespacePattern = @"^AspNetDesignPatterns\.Api\.Features\.[^.]+\.Services(\..+)?$";
 
     public static readonly Assembly ProductionAssembly = typeof(Program).Assembly;
 

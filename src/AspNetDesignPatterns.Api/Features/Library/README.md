@@ -22,8 +22,17 @@ carry both (`Jwt:DevTokenScopes`).
 
 ## Files
 
-Grouped by resource, with the service and its gateway in `Repositories/`. Dependencies point one
-way: `Books/` and `Loans/` → `Repositories/` → the slice root. Namespaces follow the folders.
+Grouped by resource, with the service in `Services/` and the database behind it in
+`Services/LibraryDatabase/`. Dependencies point one way: `Books/` and `Loans/` → `Services/` →
+`Services/LibraryDatabase/`, and only the service reaches the database (an architecture test
+holds that). Namespaces follow the folders.
+
+**Moving to another database** changes only `Services/LibraryDatabase/` (plus the
+`Microsoft.Data.Sqlite` package reference and the connection string): the SQL and schema
+scripts, the connection factory, the Dapper type handlers if the new database needs different
+ones, and its DI module. The service, handlers and endpoints don't change, because nothing
+above that folder knows the database is SQLite. The unit of work and the migrator
+(`KAM.Common/Data`) are plain ADO.NET, so they stay too.
 
 **Slice root**: shared by every folder below.
 
@@ -35,7 +44,7 @@ way: `Books/` and `Loans/` → `Repositories/` → the slice root. Namespaces fo
 | `LibraryErrors.cs` | Every `Error` the slice returns. |
 | `LibraryAuthorization.cs` | `LibraryPolicies` / `LibraryScopes`. |
 | `LibraryOptions.cs` | `ConnectionString`, `DefaultPageSize` (20), `MaxPageSize` (100), `LoanPeriod` (14 days) + validator. |
-| `LibraryDependencies.cs` | `IDependency`: connection factory, `AddUnitOfWork()`, `ILibraryService` → `LibraryService`, `ILibraryRepository` → `LibraryRepository`, Dapper type handler, migrations, health check. |
+| `LibraryDependencies.cs` | `IDependency`: `ILibraryService` → `LibraryService`, the clock, and the OpenAPI id transformer. The database registers itself (see `LibraryDatabaseDependencies` below). |
 
 **`Books/` and `Loans/`**: the endpoints, one resource per folder.
 
@@ -47,14 +56,21 @@ way: `Books/` and `Loans/` → `Repositories/` → the slice root. Namespaces fo
 | `Books/GetBookRequest.cs`, `Loans/LoanRequests.cs` | The single-resource requests. No validators: an id that matches nothing is already a 404. |
 | `Books/BookResponse.cs`, `Loans/LoanResponse.cs` | The API contract, mapped from rows. |
 
-**`Repositories/`**: the service, its gateway, and the database they run on.
+**`Services/`**: what handlers use.
 
 | File | Role |
 |---|---|
-| `ILibraryService.cs`, `LibraryService.cs` | The service layer, the counterpart of `IWeatherService`: business rules, the order of repository calls, the transaction boundary (`ExecuteInTransactionAsync`), and `DbException` → `LibraryErrors.DatabaseUnavailable` via `Result.TryAsync`. Returns `Result<BookRow/LoanRow>`. |
-| `ILibraryRepository.cs` | The gateway, the counterpart of `IWeatherClient`: one database operation per method, plus the `BookRow` / `LoanRow` it returns. No business rules; may throw `DbException`. |
+| `ILibraryService.cs`, `LibraryService.cs` | The service layer, the counterpart of `IWeatherService`: business rules, the order of repository calls, the transaction boundary (`ExecuteInTransactionAsync`), and `DbException` → `LibraryErrors.DatabaseUnavailable` via `Result.TryAsync`. Returns `Result<BookRow/LoanRow>`. Its one gateway is `ILibraryRepository`. |
+| `LibraryRows.cs` | `BookRow`, `LoanRow`: what the service returns and the responses map from. Here, not with the repository, because they cross the service boundary. |
+| `LibraryCursors.cs` | `BookCursor`, `LoanCursor`: the keyset positions handlers decode and the repository pages by. |
+
+**`Services/LibraryDatabase/`**: the gateway and everything that knows it's SQLite.
+
+| File | Role |
+|---|---|
+| `ILibraryRepository.cs` | The gateway, the counterpart of `IWeatherClient`: one database operation per method. No business rules; may throw `DbException`. |
 | `LibraryRepository.cs` | The implementation: every SQL statement in the slice, Dapper over `IUnitOfWork`. |
-| `LibraryCursors.cs` | `BookCursor`, `LoanCursor`: the keyset positions the repository pages by. |
+| `LibraryDatabaseDependencies.cs` | `IDependency`: connection factory, Dapper type handlers, `AddUnitOfWork()`, `ILibraryRepository` → `LibraryRepository`, migrations, health check. |
 | `SqliteConnectionFactory.cs` | The app's `IDbConnectionFactory`; resolves a relative `Data Source` against the content root. |
 | `IdTypeHandler.cs` | The Dapper handler that reads and writes a typed id as its `INTEGER` column. |
 | `DateTimeOffsetTypeHandler.cs` | Dapper ↔ ISO-8601 UTC text, since SQLite has no date type. |
@@ -118,7 +134,7 @@ format, its validation, and cursor vs offset.
 
 `?search=` matches **anywhere in the title or author** ("acu" finds *Dracula*), ignoring case
 and accents ("bronte" finds *Brontë*). It runs against `books_search`, an
-[FTS5](https://sqlite.org/fts5.html) full-text index created by `Repositories/Schema/003_books_search.sql`
+[FTS5](https://sqlite.org/fts5.html) full-text index created by `Services/LibraryDatabase/Schema/003_books_search.sql`
 with the **trigram tokenizer**: the index records every 3-character slice of the text, which is
 what lets it match inside a word. (FTS5's default tokenizer indexes whole words, so it can only
 match a word or, with `*`, the start of one.)
@@ -240,7 +256,7 @@ number of id types that look alike, which in a real system (often all `Guid`s) i
 ## Tests
 
 `tests/AspNetDesignPatterns.Api.Tests/Features/Library/` — the database tests use a real
-in-memory database with this slice's schema, wired by the real `LibraryDependencies`
+in-memory database with this slice's schema, wired by the real `LibraryDependencies` and `LibraryDatabaseDependencies`
 (`TestSupport/LibraryTestDatabase`; `CallAsync` for the service, `SendAsync` for a handler, each
 in its own DI scope, like a request):
 

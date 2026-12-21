@@ -5,7 +5,7 @@ using KAM.Common.Data;
 using Microsoft.Data.Sqlite;
 using Microsoft.Extensions.Options;
 
-namespace AspNetDesignPatterns.Api.Features.Library.Repositories;
+namespace AspNetDesignPatterns.Api.Features.Library.Services.LibraryDatabase;
 
 /// <summary>
 /// The app's <see cref="IDbConnectionFactory"/>: SQLite, from <see cref="LibraryOptions.ConnectionString"/>.

@@ -1,11 +1,11 @@
 using AspNetDesignPatterns.Api.Features.Library;
-using AspNetDesignPatterns.Api.Features.Library.Repositories;
+using AspNetDesignPatterns.Api.Features.Library.Services;
 
 using AspNetDesignPatterns.Api.Tests.TestSupport;
 
 using KAM.Common.Results;
 
-namespace AspNetDesignPatterns.Api.Tests.Features.Library.Repositories;
+namespace AspNetDesignPatterns.Api.Tests.Features.Library.Services;
 
 /// <summary>
 /// The real <see cref="LibraryService"/> over the real repository on in-memory SQLite. The

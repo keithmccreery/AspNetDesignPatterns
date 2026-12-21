@@ -3,7 +3,7 @@ using System.Globalization;
 
 using Dapper;
 
-namespace AspNetDesignPatterns.Api.Features.Library.Repositories;
+namespace AspNetDesignPatterns.Api.Features.Library.Services.LibraryDatabase;
 
 /// <summary>
 /// SQLite has no date type; timestamps are stored as ISO-8601 text in UTC

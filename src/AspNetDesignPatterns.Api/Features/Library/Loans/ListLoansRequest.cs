@@ -1,4 +1,4 @@
-using AspNetDesignPatterns.Api.Features.Library.Repositories;
+using AspNetDesignPatterns.Api.Features.Library.Services;
 
 using FluentValidation;
 

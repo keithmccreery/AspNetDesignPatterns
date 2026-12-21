@@ -2,7 +2,7 @@ using System.Data.Common;
 
 using KAM.Common.Data;
 
-namespace AspNetDesignPatterns.Api.Features.Library.Repositories;
+namespace AspNetDesignPatterns.Api.Features.Library.Services.LibraryDatabase;
 
 /// <summary>
 /// Brings the database schema up to date at startup by applying this slice's embedded

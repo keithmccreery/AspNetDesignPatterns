@@ -61,11 +61,16 @@ Optional: `docker compose up -d` runs a local OTLP collector (.NET Aspire Dashbo
 - **Vertical slices** under `Features/<Name>/` (in `AspNetDesignPatterns.Api`) — each owns its
   endpoint, request+validator, response DTO, handler, service, client or repository, options,
   pipeline steps. Inside a slice, one sub-folder per **resource** (`Library/Books/`,
-  `Library/Loans/`, `Weather/Forecast/`) holds its endpoints, handlers, requests and responses;
-  the service and its gateway, with their models, go in **`Services/`** (a client) or
-  **`Repositories/`** (a repository and its database plumbing); slice-wide types (`<Name>Errors`,
-  options, authorization, the `IDependency`, shared ids) stay at the slice root. Namespaces
-  follow the folders — never suppress IDE0130.
+  `Library/Loans/`, `Weather/Forecast/`) holds its endpoints, handlers, requests and responses.
+  **`Services/`** holds the slice's services (`I<Name>Service` + implementation) and the models
+  that cross the service boundary (`BookRow`, cursors, `WeatherForecast`): what handlers and
+  steps use. Beneath it, one sub-folder per **gateway, named for the system it talks to, not
+  the technology** (`Services/LibraryDatabase/`, `Services/OpenMeteo/`) holds the gateway
+  interface, its implementation, the provider's own DTOs, its plumbing and health check, and its
+  own `IDependency` module (`LibraryDatabaseDependencies`, `OpenMeteoDependencies`) — so moving
+  the Library to Postgres, or Weather to another provider, changes only that sub-folder.
+  Slice-wide types (`<Name>Errors`, options, authorization, the slice's `IDependency`, shared
+  ids) stay at the slice root. Namespaces follow the folders — never suppress IDE0130.
 - **Cross-cutting building blocks** (in `KAM.Common`) — one top-level folder per concern
   (`Results/`, `Pipeline/`, `Authentication/`, `Authorization/`, `Cors/`, `HealthChecks/`,
   `OpenApi/`, `Logging/`, `FluentValidations/`, `Configuration/`, `Telemetry/`,
@@ -114,9 +119,13 @@ Optional: `docker compose up -d` runs a local OTLP collector (.NET Aspire Dashbo
   maps to the response DTO through the DTO's `internal static From(model)` (e.g.
   `BookResponse.From(BookRow)`), so the dependency points from the API contract to the service
   model, never back (enforced by an architecture test, which also covers the models in
-  `Services/` / `Repositories/`).
-  Handlers and pipeline steps never touch a client, repository or `IUnitOfWork` (enforced by
-  an architecture test).
+  `Services/`).
+  **A service uses exactly one gateway.** Work that spans gateways is composed above the
+  services — a pipeline step per service, or an outbox for side effects — never by one service
+  calling two. The gateway returns the service's model, so a provider's own shape (e.g.
+  `OpenMeteoForecast`) never leaves its sub-folder.
+  Handlers and pipeline steps never touch a client, repository or `IUnitOfWork`, and nothing
+  outside `Services/` reaches into a gateway sub-folder (all enforced by architecture tests).
 - **`Program.cs`** is a deliberately flat, banner-organized composition root — **do not**
   extract it into `AddApiServices()` helpers. Feature/Shared registration is already
   factored out into the reflection scans.

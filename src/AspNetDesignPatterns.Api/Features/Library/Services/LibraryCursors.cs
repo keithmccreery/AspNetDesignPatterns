@@ -1,9 +1,10 @@
 using KAM.Common.Pagination;
 
-namespace AspNetDesignPatterns.Api.Features.Library.Repositories;
+namespace AspNetDesignPatterns.Api.Features.Library.Services;
 
-// Keyset positions the repository pages by. They live here, not next to the list requests that
-// carry them encoded, so Books/ and Loans/ depend on Repositories/ and never the other way round.
+// Keyset positions the repository pages by. Handlers decode them from the request and pass them
+// to ILibraryService, so they cross the service boundary and live in Services/, not with the
+// repository in LibraryDatabase/.
 
 /// <summary>
 /// A position in the book list: the sort key (title, then id) of the last book on a page.

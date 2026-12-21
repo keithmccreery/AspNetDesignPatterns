@@ -1,20 +1,20 @@
 using AspNetDesignPatterns.Api.Features.Weather;
-using AspNetDesignPatterns.Api.Features.Weather.Services;
+using AspNetDesignPatterns.Api.Features.Weather.Services.OpenMeteo;
 
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Http.Resilience;
 using Microsoft.Extensions.Options;
 
-namespace AspNetDesignPatterns.Api.Tests.Features.Weather;
+namespace AspNetDesignPatterns.Api.Tests.Features.Weather.Services.OpenMeteo;
 
 /// <summary>
-/// <see cref="WeatherDependencies"/>'s <c>AddHttpClient&lt;IWeatherClient, OpenMeteoWeatherClient&gt;</c>
+/// <see cref="OpenMeteoDependencies"/>'s <c>AddHttpClient&lt;IWeatherClient, OpenMeteoWeatherClient&gt;</c>
 /// configuration delegate never runs under any other test — <c>ApiFactory</c> substitutes
 /// <see cref="IWeatherClient"/> outright, so nothing else proves <c>BaseAddress</c>/<c>Timeout</c>
 /// are actually wired from <see cref="WeatherOptions"/>, nor that the resilience timeouts are.
 /// </summary>
 [TestFixture]
-public class WeatherDependenciesTests
+public class OpenMeteoDependenciesTests
 {
     [Test]
     public void RegisterServices_configures_the_typed_HttpClient_from_WeatherOptions()
@@ -29,7 +29,7 @@ public class WeatherDependenciesTests
             TotalRequestTimeout = TimeSpan.FromSeconds(50),
         }));
 
-        new WeatherDependencies().RegisterServices(services);
+        new OpenMeteoDependencies().RegisterServices(services);
 
         using ServiceProvider provider = services.BuildServiceProvider();
 
@@ -58,7 +58,7 @@ public class WeatherDependenciesTests
             TotalRequestTimeout = TimeSpan.FromSeconds(50),
         }));
 
-        new WeatherDependencies().RegisterServices(services);
+        new OpenMeteoDependencies().RegisterServices(services);
 
         using ServiceProvider provider = services.BuildServiceProvider();
 

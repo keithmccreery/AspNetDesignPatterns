@@ -1,4 +1,4 @@
-using AspNetDesignPatterns.Api.Features.Library.Repositories;
+using AspNetDesignPatterns.Api.Features.Library.Services;
 
 using FluentValidation;
 
@@ -174,7 +174,7 @@ public class ConventionTests
         // Assert
         ArchitectureRules.AssertRuleHolds(
             result,
-            "Services/ and Repositories/ sit below the API contract; the dependency points from the contract to them");
+            "Services/ sits below the API contract; the dependency points from the contract to it");
     }
 
     [Test]
