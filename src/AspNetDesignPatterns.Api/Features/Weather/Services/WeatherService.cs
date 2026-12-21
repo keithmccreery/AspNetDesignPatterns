@@ -1,9 +1,13 @@
+using AspNetDesignPatterns.Api.Features.Weather.Services.OpenMeteo;
+
 namespace AspNetDesignPatterns.Api.Features.Weather.Services;
 
 /// <summary>
-/// <see cref="IWeatherService"/>: calls the client, maps the upstream shape to <see cref="WeatherForecast"/>,
-/// and turns a <see cref="WeatherClientException"/> into
-/// <see cref="WeatherErrors.ProviderUnavailable"/> with <see cref="Result.TryAsync{T, TException}"/>.
+/// <see cref="IWeatherService"/>: calls the client and turns a <see cref="WeatherClientException"/>
+/// into <see cref="WeatherErrors.ProviderUnavailable"/> with <see cref="Result.TryAsync{T, TException}"/>.
+/// A pass-through otherwise: the client already returns <see cref="WeatherForecast"/>, and the
+/// forecast rules (rounding) are pipeline steps. It still exists, because it's where the
+/// client's exceptions stop.
 /// </summary>
 /// <remarks>
 /// Takes no <c>ILogger</c>: on failure it attaches the exception and request context to the
@@ -17,23 +21,8 @@ internal sealed class WeatherService(IWeatherClient client) : IWeatherService
         int days,
         CancellationToken cancellationToken) =>
         Result.TryAsync(
-            async () => Result.Success(Map(await client.GetForecastAsync(latitude, longitude, days, cancellationToken))),
+            async () => Result.Success(await client.GetForecastAsync(latitude, longitude, days, cancellationToken)),
             (WeatherClientException ex) => WeatherErrors.ProviderUnavailable
                 .WithException(ex)
                 .WithContext(new { Latitude = latitude, Longitude = longitude, Days = days }));
-
-    private static WeatherForecast Map(OpenMeteoForecast upstream)
-    {
-        // Non-null by IWeatherClient's contract -- the client throws rather than return one without.
-        OpenMeteoDaily daily = upstream.Daily!;
-        List<ForecastDay> days = daily.Time
-            .Select((date, i) => new ForecastDay(
-                date,
-                daily.TemperatureMax[i],
-                daily.TemperatureMin[i],
-                daily.PrecipitationSum[i]))
-            .ToList();
-
-        return new WeatherForecast(upstream.Latitude, upstream.Longitude, upstream.Timezone, days);
-    }
 }

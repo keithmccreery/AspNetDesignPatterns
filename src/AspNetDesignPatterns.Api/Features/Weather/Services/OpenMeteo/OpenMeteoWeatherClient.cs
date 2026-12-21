@@ -6,11 +6,11 @@ using Microsoft.AspNetCore.WebUtilities;
 
 using Polly;
 
-namespace AspNetDesignPatterns.Api.Features.Weather.Services;
+namespace AspNetDesignPatterns.Api.Features.Weather.Services.OpenMeteo;
 
 /// <summary>
 /// Typed <see cref="HttpClient"/> for open-meteo. Resilience (retry / circuit breaker /
-/// timeout) is attached to the client registration in <see cref="WeatherDependencies"/>,
+/// timeout) is attached to the client registration in <see cref="OpenMeteoDependencies"/>,
 /// not here.
 /// </summary>
 internal sealed class OpenMeteoWeatherClient(
@@ -20,7 +20,7 @@ internal sealed class OpenMeteoWeatherClient(
     private static readonly string DailyFields =
         string.Join(',', "temperature_2m_max", "temperature_2m_min", "precipitation_sum");
 
-    public async Task<OpenMeteoForecast> GetForecastAsync(
+    public async Task<WeatherForecast> GetForecastAsync(
         double latitude,
         double longitude,
         int days,
@@ -53,13 +53,12 @@ internal sealed class OpenMeteoWeatherClient(
             {
                 // Parses fine but the shape is unusable -- a null body, or a missing or short
                 // array, would otherwise surface as an unhandled NullReferenceException/
-                // IndexOutOfRangeException several layers up, in WeatherService.Map. Catching it
-                // here keeps "only the client throws" true: this is a deserialization-boundary
-                // failure like any other.
+                // IndexOutOfRangeException in Map below. Catching it here keeps "only the client
+                // throws" true: this is a deserialization-boundary failure like any other.
                 throw new WeatherClientException("open-meteo returned no daily forecast, or one with missing or mismatched fields.");
             }
 
-            return forecast;
+            return Map(forecast, daily);
         }
         catch (Exception ex) when ((ex is HttpRequestException or TaskCanceledException or JsonException or ExecutionRejectedException)
             && !cancellationToken.IsCancellationRequested)
@@ -77,6 +76,19 @@ internal sealed class OpenMeteoWeatherClient(
             throw new WeatherClientException("Failed to retrieve the forecast from open-meteo.", ex);
         }
     }
+
+    // The provider's parallel arrays become one ForecastDay per date. Runs only after
+    // IsWellFormed, so every index is in range.
+    private static WeatherForecast Map(OpenMeteoForecast upstream, OpenMeteoDaily daily) =>
+        new(
+            upstream.Latitude,
+            upstream.Longitude,
+            upstream.Timezone,
+            [.. daily.Time.Select((date, i) => new ForecastDay(
+                date,
+                daily.TemperatureMax[i],
+                daily.TemperatureMin[i],
+                daily.PrecipitationSum[i]))]);
 
     private static bool IsWellFormed(OpenMeteoDaily daily) =>
         daily is { Time: not null, TemperatureMax: not null, TemperatureMin: not null, PrecipitationSum: not null }

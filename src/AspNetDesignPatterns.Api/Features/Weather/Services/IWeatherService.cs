@@ -1,3 +1,5 @@
+using AspNetDesignPatterns.Api.Features.Weather.Services.OpenMeteo;
+
 namespace AspNetDesignPatterns.Api.Features.Weather.Services;
 
 /// <summary>

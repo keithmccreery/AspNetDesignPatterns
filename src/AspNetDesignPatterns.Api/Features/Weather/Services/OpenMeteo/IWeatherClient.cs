@@ -1,16 +1,18 @@
-namespace AspNetDesignPatterns.Api.Features.Weather.Services;
+namespace AspNetDesignPatterns.Api.Features.Weather.Services.OpenMeteo;
 
 /// <summary>
 /// Low-level access to the upstream weather provider. This is the one layer that is allowed
 /// to <em>throw</em>: transport and deserialization failures surface as
 /// <see cref="WeatherClientException"/>, which <see cref="WeatherService"/> converts to a
-/// <c>Result</c>.
+/// <c>Result</c>. Returns the service's own <see cref="WeatherForecast"/>: the provider's JSON
+/// shape (<c>OpenMeteoForecast</c>) never leaves this folder, so another provider is another
+/// implementation of this interface, not a change to the service.
 /// </summary>
 public interface IWeatherClient
 {
-    /// <returns>The upstream forecast, with a well-formed <see cref="OpenMeteoForecast.Daily"/>.</returns>
+    /// <returns>The forecast, one <see cref="ForecastDay"/> per requested day.</returns>
     /// <exception cref="WeatherClientException">The upstream call failed, or returned an unusable payload.</exception>
-    Task<OpenMeteoForecast> GetForecastAsync(
+    Task<WeatherForecast> GetForecastAsync(
         double latitude,
         double longitude,
         int days,

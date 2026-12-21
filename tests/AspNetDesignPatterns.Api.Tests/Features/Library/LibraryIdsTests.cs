@@ -5,7 +5,7 @@ namespace AspNetDesignPatterns.Api.Tests.Features.Library;
 /// <summary>
 /// The edge of the typed ids: <c>TryParse</c> is what Minimal APIs call to bind <c>{bookId}</c>,
 /// and <c>ToString</c> is what a log line or an interpolated route prints. Reading and writing
-/// them through Dapper is covered by every <see cref="Repositories.LibraryServiceTests"/> test.
+/// them through Dapper is covered by every <see cref="Services.LibraryServiceTests"/> test.
 /// </summary>
 [TestFixture]
 public class LibraryIdsTests

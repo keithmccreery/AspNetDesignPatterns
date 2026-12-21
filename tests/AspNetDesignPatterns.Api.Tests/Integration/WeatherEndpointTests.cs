@@ -3,6 +3,7 @@ using System.Net.Http.Json;
 
 using AspNetDesignPatterns.Api.Features.Weather.Forecast;
 using AspNetDesignPatterns.Api.Features.Weather.Services;
+using AspNetDesignPatterns.Api.Features.Weather.Services.OpenMeteo;
 
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
@@ -38,11 +39,11 @@ public class WeatherEndpointTests
     {
         // Arrange
         Factory.WeatherClient.GetForecastAsync(default, default, default, default).ReturnsForAnyArgs(
-            new OpenMeteoForecast(52.5, 13.4, "UTC", new OpenMeteoDaily(
-                [new DateOnly(2026, 9, 9), new DateOnly(2026, 9, 10)],
-                [20.44, 19.51],
-                [11.2, 10.8],
-                [0.0, 1.0])));
+            new WeatherForecast(52.5, 13.4, "UTC",
+            [
+                new ForecastDay(new DateOnly(2026, 9, 9), 20.44, 11.2, 0.0),
+                new ForecastDay(new DateOnly(2026, 9, 10), 19.51, 10.8, 1.0),
+            ]));
 
         // Act
         HttpClient client = await Factory.CreateAuthenticatedClientAsync();

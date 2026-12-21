@@ -8,8 +8,11 @@ copy this folder's shape when adding a feature.
 
 ## Files
 
-Grouped by resource, with the service and its client in `Services/`. Namespaces follow the
-folders.
+Grouped by resource, with the service in `Services/` and the provider behind it in
+`Services/OpenMeteo/`. Only the service reaches the provider (an architecture test holds that),
+and the provider's own JSON shape never leaves its folder, so **switching providers** means a
+new sibling folder implementing `IWeatherClient`; the service, pipeline and handler don't
+change. Namespaces follow the folders.
 
 **Slice root**: shared by every folder below.
 
@@ -18,7 +21,7 @@ folders.
 | `WeatherErrors.cs` | Every `Error` the slice returns (`ProviderUnavailable` → 502, `NoResponse` → 500), defined once: the codes are API contract, matched by clients, logs and tests. |
 | `WeatherAuthorization.cs` | `WeatherPolicies.Read` (the policy *name* the endpoint requires) and `WeatherScopes.Read` (the scope *value* its config checks) — the slice owns its authorization vocabulary, not `KAM.Common`. |
 | `WeatherOptions.cs` | `SettingsBase<WeatherOptions>` — binds the `Weather` section + FluentValidation validator. |
-| `WeatherDependencies.cs` | `IDependency` — registers `IWeatherService` → `WeatherService`, the typed client, the health-check client (resilience removed), and the `ready`-tagged check. |
+| `WeatherDependencies.cs` | `IDependency` — registers `IWeatherService` → `WeatherService`. The client registers itself (see `OpenMeteoDependencies` below). |
 
 **`Forecast/`**: the endpoint and the use case.
 
@@ -30,15 +33,21 @@ folders.
 | `GetForecastHandler.cs` | `IRequestHandler` — composes and runs the pipeline via `IPipelineFactory`, then returns `ForecastResponse.From(forecast)`. |
 | `ForecastPipeline.cs` | `ForecastContext` + the middleware steps (fetch → round). |
 
-**`Services/`**: the service, its gateway, and the upstream's shape.
+**`Services/`**: what the pipeline uses.
 
 | File | Role |
 |---|---|
-| `IWeatherService.cs`, `WeatherService.cs` | The service layer, first above the client: takes plain values (latitude, longitude, days), maps the upstream shape to `WeatherForecast`, and turns a `WeatherClientException` into `WeatherErrors.ProviderUnavailable` with `Result.TryAsync`. |
+| `IWeatherService.cs`, `WeatherService.cs` | The service layer, first above the client: takes plain values (latitude, longitude, days), returns the client's `WeatherForecast`, and turns a `WeatherClientException` into `WeatherErrors.ProviderUnavailable` with `Result.TryAsync`. A pass-through otherwise — it exists because it's where the client's exceptions stop. Its one gateway is `IWeatherClient`. |
 | `WeatherForecast.cs` | The service's own model (`WeatherForecast` + `ForecastDay`): neither the upstream shape nor the API contract, so either can change without touching the service. |
-| `IWeatherClient.cs` | The gateway: client abstraction + `WeatherClientException`. The only layer allowed to throw. |
-| `OpenMeteoWeatherClient.cs` | Typed `HttpClient` implementation (resilience is applied globally). Builds the query with `QueryHelpers.AddQueryString` (URL-encoded, culture-invariant) and validates the daily-forecast shape before returning it, so a malformed-but-parseable payload becomes a `WeatherClientException`, not an unhandled exception three layers up. |
-| `OpenMeteoForecast.cs` | The upstream JSON shape (client boundary only). |
+
+**`Services/OpenMeteo/`**: the gateway and everything that knows the provider is open-meteo.
+
+| File | Role |
+|---|---|
+| `IWeatherClient.cs` | The gateway: client abstraction + `WeatherClientException`. Returns `WeatherForecast`, not the provider's shape. The only layer allowed to throw. |
+| `OpenMeteoWeatherClient.cs` | Typed `HttpClient` implementation (resilience is applied globally). Builds the query with `QueryHelpers.AddQueryString` (URL-encoded, culture-invariant) and validates the daily-forecast shape and maps it to `WeatherForecast` before returning it, so a malformed-but-parseable payload becomes a `WeatherClientException`, not an unhandled exception three layers up. |
+| `OpenMeteoForecast.cs` | The upstream JSON shape. `internal` and never returned: it doesn't leave this folder. |
+| `OpenMeteoDependencies.cs` | `IDependency` — the typed client (its resilience timeouts come from `WeatherOptions`), the health-check client (resilience removed), and the `ready`-tagged check. |
 | `WeatherProviderHealthCheck.cs` | `IHealthCheck` — readiness probe for open-meteo. Reports `Degraded` (not `Unhealthy`) when it's down, since the endpoint degrades to a 502. |
 
 ## Request flow
@@ -65,6 +74,7 @@ Pipeline<ForecastContext>.ExecuteAsync   ← Shared/Pipeline  (middleware: each 
   │      │                                 WeatherErrors.ProviderUnavailable.WithException(ex).WithContext(coords)
   │      ▼
   │   IWeatherClient  =  OpenMeteoWeatherClient   ← typed HttpClient + Polly (global default)
+  │      │                                          maps open-meteo's JSON → WeatherForecast;
   │      │                                          may throw WeatherClientException
   │      ▼
   │   api.open-meteo.com
@@ -112,17 +122,17 @@ rule and the config can't drift apart.
 
 ## Tests
 
-- `tests/…/Features/Weather/` — validator, service (mapping + error translation) and
-  handler (pipeline behaviour) in isolation with a substitute `IWeatherClient`.
-- `tests/…/Features/Weather/Services/OpenMeteoWeatherClientTests.cs` — the real client against a fake
-  `HttpMessageHandler`: culture-invariant/URL-encoded query, any non-2xx (400 included),
+- `tests/…/Features/Weather/` — validator, service (error translation) and handler (pipeline
+  behaviour, response mapping) in isolation with a substitute `IWeatherClient`.
+- `tests/…/Features/Weather/Services/OpenMeteo/OpenMeteoWeatherClientTests.cs` — the real client against a fake
+  `HttpMessageHandler`: the provider payload → `WeatherForecast` mapping, culture-invariant/URL-encoded query, any non-2xx (400 included),
   transport/JSON failures, resilience-handler rejections (circuit open, Polly timeout) and a
   missing or malformed daily-forecast shape → `WeatherClientException`, and caller
   cancellation propagating **unwrapped** (only a provider-side timeout should become a
   `WeatherClientException` — both look like `TaskCanceledException` to `HttpClient`).
 - `tests/…/Integration/WeatherEndpointTests.cs` — the real app in memory: 401 without a
   token, 200 with one, 400 on a bad parameter, 502 when the client throws.
-- `tests/…/Features/Weather/Services/WeatherProviderHealthCheckTests.cs` — the readiness check:
+- `tests/…/Features/Weather/Services/OpenMeteo/WeatherProviderHealthCheckTests.cs` — the readiness check:
   Healthy on 2xx, Degraded on an error status or an unreachable host.
 
 ## Adding a new feature slice
@@ -130,9 +140,10 @@ rule and the config can't drift apart.
 1. Create `Features/<Name>/`, with one sub-folder per resource (`<Name>/<Resource>/`).
 2. In the resource folder, add a request + `AbstractValidator`, a response DTO, an
    `IRequestHandler`, and an `IEndpoint`.
-3. If the feature needs its own services, put the service and its gateway in `Services/` (a
-   typed client) or `Repositories/` (a repository), and register them from an `IDependency`
-   at the slice root.
+3. If the feature needs its own services, put each service in `Services/` and its one gateway
+   in `Services/<System>/`, named for the system it talks to (`OpenMeteo`, `LibraryDatabase`),
+   with the gateway's own `IDependency` module there. Work that spans gateways is composed
+   above the services (pipeline steps, an outbox), never inside one service.
 4. If it reads configuration, add a `SettingsBase<T>, ISettingsSection` class (and a validator if you want
    FluentValidation rather than DataAnnotations).
 5. That's it — reflection registers all of the above; no central file to edit.

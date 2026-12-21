@@ -1,4 +1,4 @@
-namespace AspNetDesignPatterns.Api.Features.Library.Repositories;
+namespace AspNetDesignPatterns.Api.Features.Library.Services;
 
 /// <summary>
 /// The Library slice's service layer, the counterpart of <c>IWeatherService</c>: the business

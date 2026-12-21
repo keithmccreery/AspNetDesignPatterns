@@ -1,10 +1,12 @@
 using System.Data.Common;
 
+using AspNetDesignPatterns.Api.Features.Library.Services.LibraryDatabase;
+
 using KAM.Common.Data;
 
 using Microsoft.Extensions.Options;
 
-namespace AspNetDesignPatterns.Api.Features.Library.Repositories;
+namespace AspNetDesignPatterns.Api.Features.Library.Services;
 
 /// <summary>
 /// <see cref="ILibraryService"/>: sequences <see cref="ILibraryRepository"/> calls, decides which

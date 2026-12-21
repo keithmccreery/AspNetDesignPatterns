@@ -1,7 +1,7 @@
 using Microsoft.Extensions.Caching.Memory;
 using Microsoft.Extensions.Diagnostics.HealthChecks;
 
-namespace AspNetDesignPatterns.Api.Features.Weather.Services;
+namespace AspNetDesignPatterns.Api.Features.Weather.Services.OpenMeteo;
 
 /// <summary>
 /// Readiness check for the open-meteo dependency. Reports <see cref="HealthStatus.Degraded"/>

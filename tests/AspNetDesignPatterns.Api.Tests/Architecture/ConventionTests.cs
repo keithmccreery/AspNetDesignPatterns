@@ -1,4 +1,5 @@
-using AspNetDesignPatterns.Api.Features.Library.Repositories;
+using AspNetDesignPatterns.Api.Features.Library.Services;
+using AspNetDesignPatterns.Api.Features.Weather.Forecast;
 
 using FluentValidation;
 
@@ -174,7 +175,7 @@ public class ConventionTests
         // Assert
         ArchitectureRules.AssertRuleHolds(
             result,
-            "Services/ and Repositories/ sit below the API contract; the dependency points from the contract to them");
+            "Services/ sits below the API contract; the dependency points from the contract to it");
     }
 
     [Test]
@@ -190,6 +191,60 @@ public class ConventionTests
 
         // Assert
         result.FailingTypeNames.Should().Contain(name => name.EndsWith(".GetForecastHandler", StringComparison.Ordinal));
+    }
+
+    [Test]
+    public void Only_the_service_reaches_into_its_gateway_sub_folder()
+    {
+        // Arrange & Act — namespace-based, so it covers everything in Services/<Gateway>/: the
+        // gateway interface, its implementation, plumbing and the provider's own DTOs.
+        TestResult result = ArchitectureRules.InProductionCode()
+            .That().ResideInNamespaceStartingWith(ArchitectureRules.FeaturesNamespace)
+            .ShouldNot().MeetCustomRule(CustomRules.ReachesIntoAGatewayFromOutsideItsService)
+            .GetResult();
+
+        // Assert
+        ArchitectureRules.AssertRuleHolds(
+            result,
+            "handlers, steps and endpoints use the service; only Services/ (and the gateway's own folder) reaches the gateway behind it");
+    }
+
+    [Test]
+    public void A_service_uses_one_gateway()
+    {
+        // Arrange & Act
+        TestResult result = ArchitectureRules.InProductionCode()
+            .That().ResideInNamespaceStartingWith(ArchitectureRules.FeaturesNamespace)
+            .And().AreClasses()
+            .And().HaveNameEndingWith("Service", StringComparison.Ordinal)
+            .ShouldNot().MeetCustomRule(CustomRules.UsesMoreThanOneGateway)
+            .GetResult();
+
+        // Assert
+        ArchitectureRules.AssertRuleHolds(
+            result,
+            "work that spans gateways is composed above the services, by pipeline steps or an outbox, not inside one");
+    }
+
+    [TestCase(nameof(ReachesPastTheServiceFixture))]
+    [TestCase(nameof(TwoGatewayServiceFixture))]
+    public void The_gateway_rules_can_see_a_violation(string fixture)
+    {
+        // Not a rule — a check that the two rules above can fail. Production code breaks neither,
+        // so each is applied to a deliberate violation in this test assembly (RuleViolationFixtures.cs).
+        // Arrange
+        ICustomRule rule = fixture == nameof(ReachesPastTheServiceFixture)
+            ? CustomRules.ReachesIntoAGatewayFromOutsideItsService
+            : CustomRules.UsesMoreThanOneGateway;
+
+        // Act
+        TestResult result = Types.InAssembly(typeof(ConventionTests).Assembly)
+            .That().HaveName(fixture)
+            .ShouldNot().MeetCustomRule(rule)
+            .GetResult();
+
+        // Assert
+        result.FailingTypeNames.Should().ContainSingle().Which.Should().EndWith("." + fixture);
     }
 
     [Test]

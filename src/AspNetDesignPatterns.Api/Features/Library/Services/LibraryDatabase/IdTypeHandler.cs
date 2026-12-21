@@ -3,7 +3,7 @@ using System.Globalization;
 
 using Dapper;
 
-namespace AspNetDesignPatterns.Api.Features.Library.Repositories;
+namespace AspNetDesignPatterns.Api.Features.Library.Services.LibraryDatabase;
 
 /// <summary>
 /// Lets Dapper read and write a strongly typed id (<see cref="BookId"/>, <see cref="LoanId"/>)

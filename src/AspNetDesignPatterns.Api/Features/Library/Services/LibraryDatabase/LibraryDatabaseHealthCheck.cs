@@ -4,7 +4,7 @@ using KAM.Common.Data;
 
 using Microsoft.Extensions.Diagnostics.HealthChecks;
 
-namespace AspNetDesignPatterns.Api.Features.Library.Repositories;
+namespace AspNetDesignPatterns.Api.Features.Library.Services.LibraryDatabase;
 
 /// <summary>
 /// Readiness check for the library database: opens a connection and runs <c>SELECT 1</c>. Cheap
