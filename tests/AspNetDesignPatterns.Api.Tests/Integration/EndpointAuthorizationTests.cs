@@ -5,13 +5,14 @@ using Microsoft.Extensions.DependencyInjection;
 namespace AspNetDesignPatterns.Api.Tests.Integration;
 
 /// <summary>
-/// The app's fallback authorization policy is deliberately <see langword="null"/> (fail-open:
-/// an endpoint is anonymous unless it says otherwise), and nothing at the type level can see
-/// whether a given <c>MapEndpoint</c> called <c>.RequireAuthorization(...)</c> or
-/// <c>.AllowAnonymous()</c> — that only shows up in the endpoint metadata built at startup.
-/// This walks the real, running app's endpoints and requires every one of them to declare its
-/// auth intent explicitly, so a future slice that forgets the line fails a test instead of
-/// shipping a silently public endpoint.
+/// Every endpoint must declare its auth intent: <c>.RequireAuthorization(...)</c> or
+/// <c>.AllowAnonymous()</c>. Nothing at the type level can see which one a given
+/// <c>MapEndpoint</c> called; it only shows up in the endpoint metadata built at startup. So
+/// this walks the real, running app's endpoints and fails if one declares neither.
+/// The fallback policy (<c>Authorization:EnableFallbackPolicy</c>, on by default) is the
+/// runtime backstop: an endpoint that declares neither requires the default policy, so it fails
+/// closed. This test is what catches the missing line before it ships, rather than leaving the
+/// endpoint to whatever the fallback happens to be.
 /// </summary>
 [TestFixture]
 public class EndpointAuthorizationTests
