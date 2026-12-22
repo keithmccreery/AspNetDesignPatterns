@@ -1,5 +1,6 @@
 using System.ComponentModel.DataAnnotations;
 using System.Security.Claims;
+using System.Text;
 
 using KAM.Common.Authentication;
 
@@ -8,6 +9,8 @@ using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
+using Microsoft.IdentityModel.JsonWebTokens;
+using Microsoft.IdentityModel.Tokens;
 
 namespace KAM.Common.Tests.Authentication;
 
@@ -64,6 +67,30 @@ public class AuthExtensionsTests
             bearer.TokenValidationParameters.ClockSkew.Should().Be(TimeSpan.FromSeconds(30));
             bearer.SaveToken.Should().BeFalse();
         }
+    }
+
+    [TestCase(SecurityAlgorithms.HmacSha256, true)]
+    [TestCase(SecurityAlgorithms.HmacSha512, false)]
+    public async Task Accepts_only_tokens_signed_with_HS256(string algorithm, bool expectedValid)
+    {
+        // Arrange — the same key signs both; only the algorithm in the header differs
+        const string KEY = "auth-wiring-tests-signing-key-0123456789-long-enough-for-hs512-too";
+        using ServiceProvider provider = BuildProvider(new JwtOptions { SigningKey = KEY, Issuer = "iss", Audience = "aud" });
+        TokenValidationParameters parameters = ResolveBearerOptions(provider).TokenValidationParameters;
+        JsonWebTokenHandler handler = new();
+        string token = handler.CreateToken(new SecurityTokenDescriptor
+        {
+            Issuer = "iss",
+            Audience = "aud",
+            Subject = new ClaimsIdentity([new Claim("sub", "alice")]),
+            SigningCredentials = new SigningCredentials(new SymmetricSecurityKey(Encoding.UTF8.GetBytes(KEY)), algorithm),
+        });
+
+        // Act
+        TokenValidationResult result = await handler.ValidateTokenAsync(token, parameters);
+
+        // Assert
+        result.IsValid.Should().Be(expectedValid);
     }
 
     [Test]

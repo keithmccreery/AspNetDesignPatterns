@@ -41,6 +41,9 @@ public static class AuthExtensions
                     ValidAudience = jwt.Audience,
                     ValidateIssuerSigningKey = true,
                     IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(jwt.SigningKey)),
+                    // Accept only the algorithm DevTokenIssuer signs with. Left open, any algorithm
+                    // the key fits passes, so a token's own header picks how it's checked.
+                    ValidAlgorithms = [SecurityAlgorithms.HmacSha256],
                     ValidateLifetime = jwt.ValidateLifetime,
                     ClockSkew = TimeSpan.FromSeconds(jwt.ClockSkewSeconds),
                     // MapInboundClaims = false keeps claim types exactly as the token sends them, so
