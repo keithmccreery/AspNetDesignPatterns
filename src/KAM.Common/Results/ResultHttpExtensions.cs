@@ -18,6 +18,7 @@ public static class ResultHttpExtensions
         ErrorType.NotFound => StatusCodes.Status404NotFound,
         ErrorType.Conflict => StatusCodes.Status409Conflict,
         ErrorType.Upstream => StatusCodes.Status502BadGateway,
+        ErrorType.Unavailable => StatusCodes.Status503ServiceUnavailable,
         _ => StatusCodes.Status500InternalServerError,
     };
 
@@ -29,6 +30,7 @@ public static class ResultHttpExtensions
         ErrorType.NotFound => "The requested resource was not found.",
         ErrorType.Conflict => "The request conflicts with the current state.",
         ErrorType.Upstream => "An upstream dependency failed.",
+        ErrorType.Unavailable => "The service is temporarily unavailable.",
         _ => "An unexpected error occurred.",
     };
 

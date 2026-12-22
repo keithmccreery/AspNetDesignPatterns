@@ -16,7 +16,7 @@ your own loans. The second slice, and a different kind than `Weather`: it owns i
 | `GET loans/{loanId}` | `LibraryRead` | 200 `LoanResponse` | 404 |
 | `POST loans/{loanId}/return` | `LibraryWrite` | 200 `LoanResponse` | 404, 409 |
 
-Plus 401/403 from authorization, and 500 `Library.DatabaseUnavailable` if the database fails.
+Plus 401/403 from authorization, and 503 `Library.DatabaseUnavailable` if the database fails.
 The policies require the `library:read` / `library:write` scopes; in Development, dev tokens
 carry both (`Jwt:DevTokenScopes`).
 
@@ -89,7 +89,7 @@ POST /api/v1/library/books/9/loans   (Bearer token, sub = "alice")
 BorrowBookHandler           → ILibraryService.BorrowBookAsync(9, alice), then LoanRow → LoanResponse
   ▼
 LibraryService.BorrowBookAsync
-  │  Result.TryAsync(…, (DbException ex) → 500 Library.DatabaseUnavailable, exception attached for the log)
+  │  Result.TryAsync(…, (DbException ex) → 503 Library.DatabaseUnavailable, exception attached for the log)
   │  unitOfWork.ExecuteInTransactionAsync(…)   BEGIN IMMEDIATE (SQLite's write lock)
   │    1. TryTakeCopyAsync      UPDATE books SET available_copies = available_copies - 1
   │                             WHERE id = 9 AND available_copies > 0

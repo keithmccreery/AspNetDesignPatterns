@@ -56,6 +56,7 @@ Genuinely exceptional bugs still throw and are caught by the `GlobalExceptionHan
 | `Error.NotFound(...)` | `NotFound` | 404 |
 | `Error.Conflict(...)` | `Conflict` | 409 |
 | `Error.Upstream(...)` | `Upstream` | 502 |
+| `Error.Unavailable(...)` | `Unavailable` | 503 |
 | `Error.Failure(code, msg)` | `Failure` | 500 |
 
 Enrich without losing the original (returns a copy — `Error` is immutable):
@@ -123,7 +124,7 @@ because a feature didn't think to handle it — and the level says whose problem
 
 | `ErrorType` | Level | Why |
 |---|---|---|
-| `Upstream`, `Failure` (and any future type) | `Error` | ours — an outage or a bug; alert on these |
+| `Upstream`, `Unavailable`, `Failure` (and any future type) | `Error` | ours — an outage or a bug; alert on these |
 | `Unauthorized`, `Forbidden`, `Conflict` | `Warning` | not a fault, but a spike is a signal (credential stuffing, a broken client, a race) |
 | `Validation`, `NotFound` | `Information` | the caller's mistake; routine, and at `Error` would drown real errors |
 

@@ -15,6 +15,12 @@ public enum ErrorType
 
     /// <summary>A downstream dependency (e.g. an upstream API) failed. Maps to 502.</summary>
     Upstream,
+
+    /// <summary>
+    /// A resource this app owns (e.g. its own database) can't be reached right now, so a retry
+    /// may succeed. Maps to 503.
+    /// </summary>
+    Unavailable,
 }
 
 /// <summary>
@@ -41,6 +47,7 @@ public record Error(string Code, string Message, ErrorType Type = ErrorType.Fail
     public static Error Unauthorized(string code, string message) => new(code, message, ErrorType.Unauthorized);
     public static Error Forbidden(string code, string message) => new(code, message, ErrorType.Forbidden);
     public static Error Upstream(string code, string message) => new(code, message, ErrorType.Upstream);
+    public static Error Unavailable(string code, string message) => new(code, message, ErrorType.Unavailable);
 
     /// <summary>Returns a copy of this error carrying the originating exception.</summary>
     public Error WithException(Exception exception) => this with { Exception = exception };

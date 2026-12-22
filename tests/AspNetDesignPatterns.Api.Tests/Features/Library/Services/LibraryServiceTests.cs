@@ -5,6 +5,8 @@ using AspNetDesignPatterns.Api.Tests.TestSupport;
 
 using KAM.Common.Results;
 
+using Microsoft.AspNetCore.Http;
+
 namespace AspNetDesignPatterns.Api.Tests.Features.Library.Services;
 
 /// <summary>
@@ -207,7 +209,7 @@ public class LibraryServiceTests
     // ── Database failure ──
 
     [Test]
-    public async Task A_database_failure_on_a_read_becomes_DatabaseUnavailable_with_the_exception_attached()
+    public async Task A_database_failure_on_a_read_becomes_a_503_DatabaseUnavailable_with_the_exception_attached()
     {
         // Arrange
         using LibraryTestDatabase down = await LibraryTestDatabase.CreateAsync(connectionFactory: new UnavailableDatabase());
@@ -218,6 +220,7 @@ public class LibraryServiceTests
 
         // Assert
         result.Error.Code.Should().Be(LibraryErrors.DatabaseUnavailable.Code);
+        result.Error.Type.ToStatusCode().Should().Be(StatusCodes.Status503ServiceUnavailable);
         result.Error.Exception.Should().NotBeNull();
     }
 
