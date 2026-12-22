@@ -12,5 +12,5 @@ internal static class WeatherTimeouts
     /// and longer than <see cref="WeatherOptions.TotalRequestTimeout"/> so the client's own
     /// retries finish, or give up, before the request does.
     /// </summary>
-    public const string Forecast = "WeatherForecast";
+    public const string WeatherForecast = "WeatherForecast";
 }

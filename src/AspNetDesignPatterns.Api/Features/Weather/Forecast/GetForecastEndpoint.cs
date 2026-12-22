@@ -34,6 +34,6 @@ internal sealed class GetForecastEndpoint : IEndpoint
             .ProducesProblem(StatusCodes.Status500InternalServerError) // WeatherErrors.NoResponse, or an unhandled exception
             .ProducesProblem(StatusCodes.Status504GatewayTimeout)
             // Last: it returns IEndpointConventionBuilder, which ValidateRequest/Produces don't extend.
-            .WithRequestTimeout(WeatherTimeouts.Forecast);
+            .WithRequestTimeout(WeatherTimeouts.WeatherForecast);
     }
 }

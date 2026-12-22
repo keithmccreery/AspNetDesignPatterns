@@ -24,7 +24,7 @@ public sealed class WeatherOptions : SettingsBase<WeatherOptions>, ISettingsSect
 
     /// <summary>
     /// Timeout for the whole call, every retry included (Polly's total request timeout). Keep it
-    /// below the forecast endpoint's own request timeout (<see cref="WeatherTimeouts.Forecast"/>),
+    /// below the forecast endpoint's own request timeout (<see cref="WeatherTimeouts.WeatherForecast"/>),
     /// or that timeout cuts the retries short and this one never fires.
     /// </summary>
     public TimeSpan TotalRequestTimeout { get; init; } = TimeSpan.FromSeconds(15);

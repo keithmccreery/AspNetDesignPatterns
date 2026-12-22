@@ -22,7 +22,7 @@ adds the config binding, the startup validation and the `ProblemDetails` respons
 app.MapGet("/weather/forecast", ...)
     .RequireAuthorization(WeatherPolicies.Read)
     .ProducesProblem(StatusCodes.Status504GatewayTimeout)
-    .WithRequestTimeout(WeatherTimeouts.Forecast); // last: it returns IEndpointConventionBuilder
+    .WithRequestTimeout(WeatherTimeouts.WeatherForecast); // last: it returns IEndpointConventionBuilder
 ```
 
 The policy name is a constant in the slice (`WeatherTimeouts` in the sample app), the same way
