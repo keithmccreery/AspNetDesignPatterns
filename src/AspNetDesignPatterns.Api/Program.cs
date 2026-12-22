@@ -17,6 +17,7 @@ using KAM.Common.Cors;
 using KAM.Common.HealthChecks;
 using KAM.Common.Logging;
 using KAM.Common.OpenApi;
+using KAM.Common.RequestTimeouts;
 using KAM.Common.Telemetry;
 
 using Microsoft.Extensions.Options;
@@ -152,6 +153,11 @@ builder.Services.AddJwtAuth();
 builder.Services.AddPolicyDrivenAuthorization();
 builder.Services.AddHttpContextAccessor();
 
+// How long a request may run: a default for every endpoint, plus named policies an endpoint
+// opts into with .WithRequestTimeout(...), all from the "RequestTimeouts" config section. A
+// timed-out request's CancellationToken is cancelled and the caller gets a 504 ProblemDetails.
+builder.Services.AddConfiguredRequestTimeouts();
+
 // Traces (ASP.NET Core + HttpClient + one span per Pipeline<TContext> step) and metrics
 // (+ .NET runtime counters), exported via OTLP alongside the Serilog sink above. Resolves the
 // same service name/version as telemetryServiceName/telemetryServiceVersion above internally.
@@ -192,6 +198,9 @@ app.UseSerilogRequestLogging();
 app.UseCors(CorsExtensions.PolicyName);
 app.UseAuthentication();
 app.UseAuthorization();
+
+// After authorization, so an unauthenticated request is rejected without starting the clock.
+app.UseRequestTimeouts();
 
 // OpenAPI document at /openapi/v1.json; Scalar UI at /scalar (Development only). Title/theme
 // are this app's own branding, passed in rather than baked into KAM.Common — the library has

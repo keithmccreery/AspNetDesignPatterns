@@ -31,6 +31,9 @@ internal sealed class GetForecastEndpoint : IEndpoint
             .ProducesProblem(StatusCodes.Status401Unauthorized)
             .ProducesProblem(StatusCodes.Status403Forbidden) // authenticated, but missing the policy's scope
             .ProducesProblem(StatusCodes.Status502BadGateway)
-            .ProducesProblem(StatusCodes.Status500InternalServerError); // WeatherErrors.NoResponse, or an unhandled exception
+            .ProducesProblem(StatusCodes.Status500InternalServerError) // WeatherErrors.NoResponse, or an unhandled exception
+            .ProducesProblem(StatusCodes.Status504GatewayTimeout)
+            // Last: it returns IEndpointConventionBuilder, which ValidateRequest/Produces don't extend.
+            .WithRequestTimeout(WeatherTimeouts.WeatherForecast);
     }
 }
