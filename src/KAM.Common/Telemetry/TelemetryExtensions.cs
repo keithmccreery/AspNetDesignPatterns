@@ -1,5 +1,7 @@
 using System.Reflection;
 
+using KAM.Common.HealthChecks;
+
 using OpenTelemetry.Exporter;
 using OpenTelemetry.Metrics;
 using OpenTelemetry.Resources;
@@ -48,7 +50,7 @@ public static class TelemetryExtensions
                 .AddAttributes([new KeyValuePair<string, object>("host.name", ResolveHostName())]))
             .WithTracing(tracing => tracing
                 .AddSource(ActivitySources.Pipeline.Name)
-                .AddAspNetCoreInstrumentation()
+                .AddAspNetCoreInstrumentation(options => options.Filter = IsTraced)
                 .AddHttpClientInstrumentation()
                 .AddOtlpExporter(ConfigureOtlpExporter))
             .WithMetrics(metrics => metrics
@@ -59,6 +61,15 @@ public static class TelemetryExtensions
 
         return services;
     }
+
+    /// <summary>
+    /// Whether an incoming request gets a trace. Health probes don't: an orchestrator calls them
+    /// every few seconds per instance, so their spans would outnumber real requests and pay for
+    /// storage while saying nothing a failing probe doesn't already say. They still count in the
+    /// request metrics, which is where probe latency belongs.
+    /// </summary>
+    internal static bool IsTraced(HttpContext context) =>
+        !context.Request.Path.StartsWithSegments(HealthCheckExtensions.PathPrefix, StringComparison.OrdinalIgnoreCase);
 
     /// <summary>
     /// <see cref="TelemetrySettings.ServiceName"/> if set; otherwise the entry assembly's own
