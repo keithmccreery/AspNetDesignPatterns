@@ -122,6 +122,24 @@ The choice is made **when validation runs** (after the container is built), not 
 be registered in either order (`SettingsBaseTests` covers both). Prefer FluentValidation once a rule spans
 properties (`TotalRequestTimeout > AttemptTimeout`) or needs more than an attribute can say.
 
+**The same failure can be listed more than once.** At startup the framework builds every
+options type registered with `ValidateOnStart()` and throws one `AggregateException` holding
+every failure. Some options are configured *from* a settings type: the Weather client's
+resilience options read `WeatherOptions`; `CorsOptions`, `AuthorizationOptions`,
+`RequestTimeoutOptions` and `JwtBearerOptions` read their settings. When the settings are
+invalid, building each of those reads them again and fails again, with the settings' own
+message:
+
+```text
+System.AggregateException: One or more errors occurred.
+ (WeatherOptions.MaxForecastDays: 'Max Forecast Days' must be between 1 and 16. You entered 999.)
+ (WeatherOptions.MaxForecastDays: 'Max Forecast Days' must be between 1 and 16. You entered 999.)
+```
+
+Each copy names the settings type and the property at fault, so there is still one thing to
+fix. Removing the copies would mean replacing the framework's startup validator, which isn't
+worth it for a message that is only repeated, never wrong.
+
 ### Collection properties: default to empty
 
 The configuration binder *appends* to a collection that already has items, so a non-empty
