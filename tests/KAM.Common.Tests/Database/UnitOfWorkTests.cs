@@ -83,6 +83,27 @@ public class UnitOfWorkTests
     }
 
     [Test]
+    public async Task Rolls_back_everything_if_the_request_is_cancelled_during_the_work()
+    {
+        // Arrange — the caller hangs up between two writes, so the second sees the token
+        using CancellationTokenSource cancellation = new();
+        Func<Task> act = () => _unitOfWork.ExecuteInTransactionAsync<int>(
+            async token =>
+            {
+                await InsertAsync(1, token);
+                await cancellation.CancelAsync();
+                await InsertAsync(2, token);
+                return 2;
+            },
+            cancellation.Token);
+
+        // Act & Assert
+        await act.Should().ThrowAsync<OperationCanceledException>();
+        RowCount.Should().Be(0);
+        _unitOfWork.Transaction.Should().BeNull();
+    }
+
+    [Test]
     public async Task Rolls_back_everything_when_the_work_returns_a_failure()
     {
         // Act — the first insert has already happened when the failure is returned
