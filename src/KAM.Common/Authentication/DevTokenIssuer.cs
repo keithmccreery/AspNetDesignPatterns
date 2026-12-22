@@ -12,13 +12,20 @@ namespace KAM.Common.Authentication;
 /// dev-token endpoint; extracted from the endpoint so the token-shaping logic is unit-testable
 /// without a web host.
 /// </summary>
-internal sealed class DevTokenIssuer(IOptions<JwtOptions> jwtOptions, TimeProvider timeProvider)
+internal sealed class DevTokenIssuer
 {
-    private readonly JwtOptions _jwt = jwtOptions.Value;
+    private readonly JwtOptions _jwt;
+    private readonly TimeProvider _timeProvider;
+
+    public DevTokenIssuer(IOptions<JwtOptions> jwtOptions, TimeProvider timeProvider)
+    {
+        _jwt = jwtOptions.Value;
+        _timeProvider = timeProvider;
+    }
 
     public TokenResponse Issue(string subject)
     {
-        DateTimeOffset now = timeProvider.GetUtcNow();
+        DateTimeOffset now = _timeProvider.GetUtcNow();
         DateTimeOffset expires = now.AddMinutes(_jwt.AccessTokenMinutes);
 
         SecurityTokenDescriptor descriptor = new()

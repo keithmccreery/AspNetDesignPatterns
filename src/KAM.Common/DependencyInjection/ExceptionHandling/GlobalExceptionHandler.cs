@@ -15,16 +15,23 @@ namespace KAM.Common.DependencyInjection.ExceptionHandling;
 /// carries its own 4xx <see cref="BadHttpRequestException.StatusCode"/>. That status is kept,
 /// logged at <see cref="LogLevel.Information"/> like any caller mistake, and the framework's
 /// message, which names parameters and binding internals, isn't sent to the client.
-/// </remarks>
-/// <remarks>
+/// <para>
 /// Uses <see cref="IProblemDetailsService"/> (not a hand-written <c>WriteAsJsonAsync</c>) so
 /// the 500 body runs through the same <c>CustomizeProblemDetails</c> pipeline — and therefore
 /// carries the same <c>traceId</c>/<c>instance</c> — as every other error response in the app.
+/// </para>
 /// </remarks>
-internal sealed class GlobalExceptionHandler(
-    IProblemDetailsService problemDetailsService,
-    ILogger<GlobalExceptionHandler> logger) : IExceptionHandler
+internal sealed class GlobalExceptionHandler : IExceptionHandler
 {
+    private readonly IProblemDetailsService _problemDetailsService;
+    private readonly ILogger<GlobalExceptionHandler> _logger;
+
+    public GlobalExceptionHandler(IProblemDetailsService problemDetailsService, ILogger<GlobalExceptionHandler> logger)
+    {
+        _problemDetailsService = problemDetailsService;
+        _logger = logger;
+    }
+
     public ValueTask<bool> TryHandleAsync(
         HttpContext httpContext,
         Exception exception,
@@ -35,7 +42,7 @@ internal sealed class GlobalExceptionHandler(
             return WriteBadRequestAsync(httpContext, badRequest);
         }
 
-        logger.LogError(
+        _logger.LogError(
             exception,
             "Unhandled exception while processing {Method} {Path}",
             httpContext.Request.Method,
@@ -43,7 +50,7 @@ internal sealed class GlobalExceptionHandler(
 
         httpContext.Response.StatusCode = StatusCodes.Status500InternalServerError;
 
-        return problemDetailsService.TryWriteAsync(new ProblemDetailsContext
+        return _problemDetailsService.TryWriteAsync(new ProblemDetailsContext
         {
             HttpContext = httpContext,
             Exception = exception,
@@ -59,7 +66,7 @@ internal sealed class GlobalExceptionHandler(
 
     private ValueTask<bool> WriteBadRequestAsync(HttpContext httpContext, BadHttpRequestException exception)
     {
-        logger.LogInformation(
+        _logger.LogInformation(
             exception,
             "Rejected malformed request {Method} {Path} with {StatusCode}",
             httpContext.Request.Method,
@@ -69,7 +76,7 @@ internal sealed class GlobalExceptionHandler(
         httpContext.Response.StatusCode = exception.StatusCode;
 
         // Type left unset: AddProblemDetails() fills in the RFC 9110 link for the status.
-        return problemDetailsService.TryWriteAsync(new ProblemDetailsContext
+        return _problemDetailsService.TryWriteAsync(new ProblemDetailsContext
         {
             HttpContext = httpContext,
             Exception = exception,

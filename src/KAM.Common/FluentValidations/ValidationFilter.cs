@@ -9,13 +9,18 @@ namespace KAM.Common.FluentValidations;
 /// short-circuits to a 400 validation <c>ProblemDetails</c>, so handlers never receive
 /// an invalid request and never contain validation plumbing.
 /// </summary>
-public sealed class ValidationFilter<TRequest>(IValidator<TRequest>? validator = null) : IEndpointFilter
+public sealed class ValidationFilter<TRequest> : IEndpointFilter
 {
+    private readonly IValidator<TRequest>? _validator;
+
+    /// <param name="validator">The request's validator; <see langword="null"/> when none is registered, so the filter passes every request through.</param>
+    public ValidationFilter(IValidator<TRequest>? validator = null) => _validator = validator;
+
     public async ValueTask<object?> InvokeAsync(
         EndpointFilterInvocationContext context,
         EndpointFilterDelegate next)
     {
-        if (validator is null)
+        if (_validator is null)
         {
             return await next(context);
         }
@@ -26,7 +31,7 @@ public sealed class ValidationFilter<TRequest>(IValidator<TRequest>? validator =
             return await next(context);
         }
 
-        ValidationResult validation = await validator.ValidateAsync(request, context.HttpContext.RequestAborted);
+        ValidationResult validation = await _validator.ValidateAsync(request, context.HttpContext.RequestAborted);
         if (validation.IsValid)
         {
             return await next(context);
