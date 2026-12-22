@@ -17,6 +17,7 @@ using KAM.Common.Cors;
 using KAM.Common.HealthChecks;
 using KAM.Common.Logging;
 using KAM.Common.OpenApi;
+using KAM.Common.RateLimiting;
 using KAM.Common.RequestTimeouts;
 using KAM.Common.Telemetry;
 
@@ -158,6 +159,11 @@ builder.Services.AddHttpContextAccessor();
 // timed-out request's CancellationToken is cancelled and the caller gets a 504 ProblemDetails.
 builder.Services.AddConfiguredRequestTimeouts();
 
+// How many requests each caller may make: a sliding window per caller (the token's sub, else
+// the client IP) for every endpoint, plus named policies an endpoint opts into with
+// .RequireRateLimiting(...), all from the "RateLimiting" config section. Over the limit → 429.
+builder.Services.AddConfiguredRateLimiting();
+
 // Traces (ASP.NET Core + HttpClient + one span per Pipeline<TContext> step) and metrics
 // (+ .NET runtime counters), exported via OTLP alongside the Serilog sink above. Resolves the
 // same service name/version as telemetryServiceName/telemetryServiceVersion above internally.
@@ -199,7 +205,10 @@ app.UseCors(CorsExtensions.PolicyName);
 app.UseAuthentication();
 app.UseAuthorization();
 
-// After authorization, so an unauthenticated request is rejected without starting the clock.
+// After authorization, so the caller is known when their limit is chosen.
+app.UseRateLimiter();
+
+// After the rate limiter, so neither an unauthenticated nor a rejected request starts the clock.
 app.UseRequestTimeouts();
 
 // OpenAPI document at /openapi/v1.json; Scalar UI at /scalar (Development only). Title/theme

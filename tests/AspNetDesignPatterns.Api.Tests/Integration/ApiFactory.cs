@@ -62,6 +62,11 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
             // Short enough that the timeout test doesn't wait 20s; the substitute weather client
             // answers every other forecast test instantly, so they can't trip it.
             ["RequestTimeouts:Policies:WeatherForecast"] = "00:00:01",
+
+            // In the test host every anonymous request (each token mint) has no client IP, so
+            // they all share one "ip:unknown" allowance: the default must outlast the whole
+            // suite. The Weather policy keeps its real limit for the 429 test.
+            ["RateLimiting:Default:PermitLimit"] = "100000",
         }));
 
         builder.ConfigureTestServices(services =>

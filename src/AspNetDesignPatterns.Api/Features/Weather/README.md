@@ -95,6 +95,7 @@ Task<Result<ForecastResponse>>
   ├─ success        → 200 ForecastResponse
   ├─ Validation     → 400 ValidationProblemDetails
   ├─ Upstream       → 502 ProblemDetails
+  ├─ over the limit → 429 ProblemDetails (rate limiter, before the endpoint runs)
   └─ timed out      → 504 ProblemDetails (request-timeout middleware)
 ```
 
@@ -121,6 +122,10 @@ only clock.
 The endpoint itself has a limit too: it names the `WeatherForecast` request-timeout policy
 (20s, under `RequestTimeouts:Policies`; see `KAM.Common/RequestTimeouts/README.md`). Keep
 `TotalRequestTimeout` below it, or the request times out while a retry is still running.
+
+It also names the `WeatherForecast` rate-limit policy (10 requests a minute per caller, under
+`RateLimiting:Policies`; see `KAM.Common/RateLimiting/README.md`), stricter than the default
+because every forecast spends the open-meteo quota all callers share.
 
 Set `MaxForecastDays` to `999` and the app fails fast with a clear message —
 that is the settings-validation pattern working. Set it to `7` and requests for more than 7

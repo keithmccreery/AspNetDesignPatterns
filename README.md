@@ -121,7 +121,8 @@ src/AspNetDesignPatterns.Api/          the host — depends on the project below
     Library/                 see Features/Library/README.md (SQLite + Dapper, unit of work, cursor paging)
 src/KAM.Common/             reusable, no reference to the project above — see its own README
   DependencyInjection/       reflection-registration conventions — see DependencyInjection/README.md
-  Authentication/ Authorization/ Cors/ RequestTimeouts/ Results/ Pipeline/ FluentValidations/ Logging/
+  Authentication/ Authorization/ Cors/ RateLimiting/ RequestTimeouts/
+  Results/ Pipeline/ FluentValidations/ Logging/
   OpenApi/ HealthChecks/ Telemetry/ Database/ Pagination/  cross-cutting building blocks,
                              one top-level folder per concern (each has its own README.md)
 tests/AspNetDesignPatterns.Api.Tests/  tests AspNetDesignPatterns.Api (+ the two wired together)
@@ -167,6 +168,7 @@ next to the code. `src/KAM.Common/README.md` and `DependencyInjection/README.md`
 | **AuthN (JWT bearer)** | Bearer token validation configured from `JwtOptions` (issuer/audience/lifetime toggles, clock skew, claim-type overrides), `JwtBearerEvents` logging, a Development-only dev-token endpoint (with its own request validator). | [`Authentication/`](src/KAM.Common/Authentication) |
 | **AuthZ (config-driven policies)** | Named authorization policies — required scopes/roles/claims, plus custom requirements — defined in `appsettings.json`, not hardcoded C#; scopes checked via a space-delimited-claim-aware helper so it works against a real IdP, not just this app's own tokens; a **deny-by-default fallback policy**; a worked custom `IAuthorizationRequirement` example (`ValidClientIdRequirement`). | [`Authorization/`](src/KAM.Common/Authorization) |
 | **CORS** | A single named policy configured from `appsettings.json`; `"*"` means "any" for headers/methods (not a literal value), and a `"*"` origin can't combine with credentials — both enforced at startup, not as a runtime browser surprise. | [`Cors/`](src/KAM.Common/Cors) |
+| **Rate limiting** | A sliding-window limit per caller (the token's `sub`, else the client IP) on every endpoint, plus stricter named limits, from `appsettings.json`; over the limit → 429 `ProblemDetails` with `Retry-After`. Health probes are exempt. | [`RateLimiting/`](src/KAM.Common/RateLimiting) |
 | **Request timeouts** | A default time limit for every endpoint plus named per-endpoint limits, from `appsettings.json`; a request that runs over has its `CancellationToken` cancelled and gets a 504 `ProblemDetails`. Each gateway's own timeout is kept inside the endpoint's limit. | [`RequestTimeouts/`](src/KAM.Common/RequestTimeouts) |
 | **Health checks** | `/health/live` (no checks) and `/health/ready` (checks tagged `ready`), split by intent, with a small custom JSON writer that hides descriptions/exception messages in Production. Checks self-register from the owning slice and cache anything that calls out over the network, since the routes are anonymous. | [`HealthChecks/`](src/KAM.Common/HealthChecks), [`Features/Weather/Services/OpenMeteo/WeatherProviderHealthCheck.cs`](src/AspNetDesignPatterns.Api/Features/Weather/Services/OpenMeteo/WeatherProviderHealthCheck.cs) |
 | **DI graph validation** | `UseDefaultServiceProvider(ValidateOnBuild = true, ValidateScopes = true)` — startup fails on a mis-wired or captive dependency. | `Program.cs` |
