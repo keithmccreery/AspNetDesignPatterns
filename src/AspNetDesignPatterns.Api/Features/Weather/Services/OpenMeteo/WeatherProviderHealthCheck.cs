@@ -17,13 +17,22 @@ namespace AspNetDesignPatterns.Api.Features.Weather.Services.OpenMeteo;
 /// open-meteo — a cost/traffic-amplification vector, and unnecessary besides (readiness does
 /// not need fresher-than-a-few-seconds data).
 /// </remarks>
-internal sealed class WeatherProviderHealthCheck(HttpClient httpClient, IMemoryCache cache) : IHealthCheck
+internal sealed class WeatherProviderHealthCheck : IHealthCheck
 {
     // A minimal but valid forecast request: null island, one day. We only inspect the status.
     private const string PROBE_PATH = "/v1/forecast?latitude=0&longitude=0&forecast_days=1&timezone=UTC";
     private const string CACHE_KEY = "AspNetDesignPatterns.HealthChecks.WeatherProvider";
 
     private static readonly TimeSpan CacheDuration = TimeSpan.FromSeconds(15);
+
+    private readonly HttpClient _httpClient;
+    private readonly IMemoryCache _cache;
+
+    public WeatherProviderHealthCheck(HttpClient httpClient, IMemoryCache cache)
+    {
+        _httpClient = httpClient;
+        _cache = cache;
+    }
 
     public Task<HealthCheckResult> CheckHealthAsync(
         HealthCheckContext context,
@@ -38,7 +47,7 @@ internal sealed class WeatherProviderHealthCheck(HttpClient httpClient, IMemoryC
         //    starting their own. IMemoryCache takes no lock, so two callers missing in the
         //    instant before the entry is set can still each start one -- a narrow race, not a
         //    stampede. (HybridCache is the framework type that closes it entirely.)
-        Task<HealthCheckResult> probe = cache.GetOrCreate(CACHE_KEY, entry =>
+        Task<HealthCheckResult> probe = _cache.GetOrCreate(CACHE_KEY, entry =>
         {
             entry.AbsoluteExpirationRelativeToNow = CacheDuration;
             return ProbeAsync();
@@ -51,7 +60,7 @@ internal sealed class WeatherProviderHealthCheck(HttpClient httpClient, IMemoryC
     {
         try
         {
-            using HttpResponseMessage response = await httpClient.GetAsync(PROBE_PATH, CancellationToken.None);
+            using HttpResponseMessage response = await _httpClient.GetAsync(PROBE_PATH, CancellationToken.None);
 
             return response.IsSuccessStatusCode
                 ? HealthCheckResult.Healthy($"open-meteo responded {response.StatusCode}.")

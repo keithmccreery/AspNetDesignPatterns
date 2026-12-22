@@ -18,19 +18,25 @@ chain, short-circuit by not calling `next`, or fail by returning `Result.Failure
 
 ```csharp
 // context: state threaded through the steps
-internal sealed class ForecastContext(GetForecastRequest request)
+internal sealed class ForecastContext
 {
-    public GetForecastRequest Request { get; } = request;
+    public ForecastContext(GetForecastRequest request) => Request = request;
+
+    public GetForecastRequest Request { get; }
     public WeatherForecast? Forecast { get; set; }   // the service's model, not the API response
 }
 
 // a gate step: don't call next -> the rest of the chain is skipped. (Illustrative: a check
 // that needs a service, like a quota. A rule on the request's own fields belongs in its
 // FluentValidation validator instead, so every 400 has the same shape.)
-internal sealed class QuotaGateStep(IQuotaService quotas) : IPipelineStep<ForecastContext>
+internal sealed class QuotaGateStep : IPipelineStep<ForecastContext>
 {
+    private readonly IQuotaService _quotas;
+
+    public QuotaGateStep(IQuotaService quotas) => _quotas = quotas;
+
     public async Task<Result> ExecuteAsync(ForecastContext ctx, Func<CancellationToken, Task<Result>> next, CancellationToken ct)
-        => await quotas.HasRemainingAsync(ct)
+        => await _quotas.HasRemainingAsync(ct)
             ? await next(ct)
             : Result.Failure(WeatherErrors.QuotaExceeded);   // defined once, in the slice's <Name>Errors
 }
@@ -47,12 +53,16 @@ internal sealed class RoundStep : IPipelineStep<ForecastContext>
 }
 
 // handler: compose per use case
-internal sealed class GetForecastHandler(IPipelineFactory factory) : IRequestHandler<GetForecastRequest, ForecastResponse>
+internal sealed class GetForecastHandler : IRequestHandler<GetForecastRequest, ForecastResponse>
 {
+    private readonly IPipelineFactory _pipelineFactory;
+
+    public GetForecastHandler(IPipelineFactory pipelineFactory) => _pipelineFactory = pipelineFactory;
+
     public async Task<Result<ForecastResponse>> HandleAsync(GetForecastRequest request, CancellationToken ct)
     {
         ForecastContext ctx = new(request);
-        Pipeline<ForecastContext> pipeline = factory.CreateBuilder<ForecastContext>()
+        Pipeline<ForecastContext> pipeline = _pipelineFactory.CreateBuilder<ForecastContext>()
             .Use<QuotaGateStep>()
             .Use<FetchStep>()
             .Use<RoundStep>()

@@ -9,23 +9,29 @@ namespace AspNetDesignPatterns.Api.Features.Weather.Forecast;
 /// and progressively populate <see cref="Forecast"/>, the service's model; the handler maps it
 /// to the API's <see cref="ForecastResponse"/> once the pipeline is done.
 /// </summary>
-internal sealed class ForecastContext(GetForecastRequest request)
+internal sealed class ForecastContext
 {
-    public GetForecastRequest Request { get; } = request;
+    public ForecastContext(GetForecastRequest request) => Request = request;
+
+    public GetForecastRequest Request { get; }
 
     public WeatherForecast? Forecast { get; set; }
 }
 
 /// <summary>Core: call the service and stash its forecast on the context.</summary>
-internal sealed class FetchForecastStep(IWeatherService service) : IPipelineStep<ForecastContext>
+internal sealed class FetchForecastStep : IPipelineStep<ForecastContext>
 {
+    private readonly IWeatherService _service;
+
+    public FetchForecastStep(IWeatherService service) => _service = service;
+
     public async Task<Result> ExecuteAsync(
         ForecastContext context,
         Func<CancellationToken, Task<Result>> next,
         CancellationToken cancellationToken)
     {
         GetForecastRequest request = context.Request;
-        Result<WeatherForecast> result = await service.GetForecastAsync(
+        Result<WeatherForecast> result = await _service.GetForecastAsync(
             request.Latitude, request.Longitude, request.Days, cancellationToken);
         if (result.IsFailure)
         {
