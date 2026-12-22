@@ -62,6 +62,27 @@ public class UnitOfWorkTests
     }
 
     [Test]
+    public async Task Commits_finished_work_even_if_the_request_is_cancelled_before_the_commit()
+    {
+        // Arrange — the caller hangs up after the last write, before COMMIT
+        using CancellationTokenSource cancellation = new();
+
+        // Act
+        Result<int> result = await _unitOfWork.ExecuteInTransactionAsync<int>(
+            async token =>
+            {
+                await InsertAsync(1, token);
+                await cancellation.CancelAsync();
+                return 1;
+            },
+            cancellation.Token);
+
+        // Assert
+        result.IsSuccess.Should().BeTrue();
+        RowCount.Should().Be(1);
+    }
+
+    [Test]
     public async Task Rolls_back_everything_when_the_work_returns_a_failure()
     {
         // Act — the first insert has already happened when the failure is returned
