@@ -17,8 +17,8 @@ namespace AspNetDesignPatterns.Api.Tests.TestSupport;
 /// <summary>
 /// A private in-memory SQLite database with the Library slice's real schema, plus a DI container
 /// wired by the slice's real <see cref="LibraryDependencies"/> and <see cref="LibraryDatabaseDependencies"/>. <see cref="SendAsync{TRequest,TResponse}"/>
-/// (a handler) and <see cref="CallAsync{T}"/> (the service) each run in their own scope — their own
-/// connection and unit of work, like a request.
+/// (a handler), <see cref="CallAsync{T}"/> (the service) and <see cref="UseRepositoryAsync{T}"/> (the
+/// repository) each run in their own scope — their own connection and unit of work, like a request.
 /// Starts with no books (the seed script's rows are deleted) so each test states its own data.
 /// </summary>
 internal sealed class LibraryTestDatabase : IDbConnectionFactory, IDisposable
@@ -33,7 +33,10 @@ internal sealed class LibraryTestDatabase : IDbConnectionFactory, IDisposable
     private readonly SqliteConnection _keepAlive;
     private readonly ServiceProvider _services;
 
-    private LibraryTestDatabase(LibraryOptions options, IDbConnectionFactory? connectionFactory)
+    private LibraryTestDatabase(
+        LibraryOptions options,
+        IDbConnectionFactory? connectionFactory,
+        Action<IServiceCollection>? configureServices)
     {
         ConnectionString = $"Data Source=library-{Guid.NewGuid():N};Mode=Memory;Cache=Shared;Foreign Keys=True";
         _keepAlive = new SqliteConnection(ConnectionString);
@@ -47,6 +50,7 @@ internal sealed class LibraryTestDatabase : IDbConnectionFactory, IDisposable
         new LibraryDependencies().RegisterServices(services);
         new LibraryDatabaseDependencies().RegisterServices(services);
         services.AddRequestHandlers(typeof(LibraryDependencies).Assembly);
+        configureServices?.Invoke(services);
         _services = services.BuildServiceProvider();
     }
 
@@ -55,11 +59,13 @@ internal sealed class LibraryTestDatabase : IDbConnectionFactory, IDisposable
     /// <summary>Creates the database and applies the slice's schema scripts.</summary>
     /// <param name="options">Library settings; the defaults when omitted.</param>
     /// <param name="connectionFactory">Replaces the database for handlers — e.g. one that always fails.</param>
+    /// <param name="configureServices">Runs after the slice's modules — e.g. to wrap the repository.</param>
     public static async Task<LibraryTestDatabase> CreateAsync(
         LibraryOptions? options = null,
-        IDbConnectionFactory? connectionFactory = null)
+        IDbConnectionFactory? connectionFactory = null,
+        Action<IServiceCollection>? configureServices = null)
     {
-        LibraryTestDatabase database = new(options ?? new LibraryOptions(), connectionFactory);
+        LibraryTestDatabase database = new(options ?? new LibraryOptions(), connectionFactory, configureServices);
         await SqlScriptMigrator.ApplyAsync(
             database._keepAlive, typeof(LibraryDependencies).Assembly, SchemaPrefix, TimeProvider.System, CancellationToken.None);
         database.Execute("DELETE FROM books;");
@@ -88,6 +94,14 @@ internal sealed class LibraryTestDatabase : IDbConnectionFactory, IDisposable
         ArgumentNullException.ThrowIfNull(call);
         await using AsyncServiceScope scope = _services.CreateAsyncScope();
         return await call(scope.ServiceProvider.GetRequiredService<ILibraryService>());
+    }
+
+    /// <summary>Calls the real <see cref="ILibraryRepository"/> in a fresh DI scope, outside any transaction.</summary>
+    public async Task<T> UseRepositoryAsync<T>(Func<ILibraryRepository, Task<T>> call)
+    {
+        ArgumentNullException.ThrowIfNull(call);
+        await using AsyncServiceScope scope = _services.CreateAsyncScope();
+        return await call(scope.ServiceProvider.GetRequiredService<ILibraryRepository>());
     }
 
     public BookId AddBook(string title, string author = "An Author", int copies = 1)

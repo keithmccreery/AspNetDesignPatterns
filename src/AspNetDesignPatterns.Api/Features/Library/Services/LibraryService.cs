@@ -79,9 +79,14 @@ internal sealed class LibraryService : ILibraryService
                         return LibraryErrors.AlreadyBorrowed;
                     }
 
-                    // 3. Record the loan. Committed together with step 1, or not at all.
+                    // 3. Record the loan. Committed together with step 1, or not at all. A null
+                    //    means a concurrent borrow by the same member got past step 2 first; the
+                    //    unique index refused this one, and the rollback returns the copy.
                     DateTimeOffset now = _timeProvider.GetUtcNow();
-                    return await _repository.InsertLoanAsync(bookId, member, now, now + _options.LoanPeriod, transactionToken);
+                    return await _repository.InsertLoanAsync(bookId, member, now, now + _options.LoanPeriod, transactionToken)
+                        is { } loan
+                        ? loan
+                        : LibraryErrors.AlreadyBorrowed;
                 },
                 cancellationToken),
             new { BookId = bookId.Value });
@@ -113,13 +118,15 @@ internal sealed class LibraryService : ILibraryService
                         return LibraryErrors.LoanNotFound;
                     }
 
-                    if (loan.ReturnedAt is not null)
+                    // The conditional UPDATE decides "already returned", not loan.ReturnedAt: a
+                    // concurrent return may have closed it since the read above, and only one of
+                    // the two may put the copy back.
+                    if (await _repository.CloseLoanAsync(loan.Id, _timeProvider.GetUtcNow(), transactionToken) is not { } closed)
                     {
                         return LibraryErrors.LoanAlreadyReturned;
                     }
 
                     // Two writes to two tables: committed together, or not at all.
-                    LoanRow closed = await _repository.CloseLoanAsync(loan.Id, _timeProvider.GetUtcNow(), transactionToken);
                     await _repository.ReturnCopyAsync(loan.BookId, transactionToken);
                     return closed;
                 },

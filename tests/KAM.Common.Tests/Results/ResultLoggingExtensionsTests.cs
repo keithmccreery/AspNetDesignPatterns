@@ -18,6 +18,7 @@ public class ResultLoggingExtensionsTests
     [TestCase(ErrorType.Forbidden, LogLevel.Warning)]
     [TestCase(ErrorType.Conflict, LogLevel.Warning)]
     [TestCase(ErrorType.Upstream, LogLevel.Error)]
+    [TestCase(ErrorType.Unavailable, LogLevel.Error)]
     [TestCase(ErrorType.Failure, LogLevel.Error)]
     public void LogOnFailure_logs_every_failure_at_the_level_for_its_type(ErrorType type, LogLevel expected)
     {

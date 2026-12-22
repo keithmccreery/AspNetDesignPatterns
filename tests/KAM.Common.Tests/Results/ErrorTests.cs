@@ -18,6 +18,7 @@ public class ErrorTests
             Error.Unauthorized("a", "b").Type.Should().Be(ErrorType.Unauthorized);
             Error.Forbidden("a", "b").Type.Should().Be(ErrorType.Forbidden);
             Error.Upstream("a", "b").Type.Should().Be(ErrorType.Upstream);
+            Error.Unavailable("a", "b").Type.Should().Be(ErrorType.Unavailable);
         }
     }
 

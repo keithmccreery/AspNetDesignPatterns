@@ -16,6 +16,7 @@ public class ResultHttpExtensionsTests
     [TestCase(ErrorType.NotFound, HttpStatusCode.NotFound)]
     [TestCase(ErrorType.Conflict, HttpStatusCode.Conflict)]
     [TestCase(ErrorType.Upstream, HttpStatusCode.BadGateway)]
+    [TestCase(ErrorType.Unavailable, HttpStatusCode.ServiceUnavailable)]
     [TestCase(ErrorType.Failure, HttpStatusCode.InternalServerError)]
     public void Maps_each_error_type_to_its_status_code(ErrorType type, HttpStatusCode expected)
     {
@@ -29,10 +30,11 @@ public class ResultHttpExtensionsTests
     [TestCase(ErrorType.NotFound, "The requested resource was not found.")]
     [TestCase(ErrorType.Conflict, "The request conflicts with the current state.")]
     [TestCase(ErrorType.Upstream, "An upstream dependency failed.")]
+    [TestCase(ErrorType.Unavailable, "The service is temporarily unavailable.")]
     [TestCase(ErrorType.Failure, "An unexpected error occurred.")]
     public void Maps_each_error_type_to_its_problem_title(ErrorType type, string expectedTitle)
     {
-        // Arrange — only Validation/NotFound/Upstream ever actually occur in the sample app, so
+        // Arrange — only Validation/NotFound/Conflict/Upstream/Unavailable ever actually occur in the sample app, so
         // the rest of this mapping was untested; every ErrorType has its own factory to drive it.
         Error error = type switch
         {
@@ -42,6 +44,7 @@ public class ResultHttpExtensionsTests
             ErrorType.NotFound => Error.NotFound("X", "x"),
             ErrorType.Conflict => Error.Conflict("X", "x"),
             ErrorType.Upstream => Error.Upstream("X", "x"),
+            ErrorType.Unavailable => Error.Unavailable("X", "x"),
             _ => Error.Failure("X", "x"),
         };
 

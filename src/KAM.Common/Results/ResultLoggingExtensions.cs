@@ -18,8 +18,8 @@ public static class ResultLoggingExtensions
 {
     /// <summary>
     /// The level a failure of this type is logged at. Every failure is logged — the level says
-    /// whose problem it is: <see cref="LogLevel.Error"/> for ours (an upstream outage, an
-    /// unexpected failure: worth alerting on), <see cref="LogLevel.Warning"/> for
+    /// whose problem it is: <see cref="LogLevel.Error"/> for ours (an upstream outage, our own
+    /// resource being down, an unexpected failure: worth alerting on), <see cref="LogLevel.Warning"/> for
     /// security-relevant or state-related rejections (401/403 — a spike can mean probing or a
     /// broken client — and 409), and <see cref="LogLevel.Information"/> for the caller's own
     /// mistakes (400/404), which are routine and would otherwise drown real errors.
@@ -28,7 +28,7 @@ public static class ResultLoggingExtensions
     {
         ErrorType.Validation or ErrorType.NotFound => LogLevel.Information,
         ErrorType.Unauthorized or ErrorType.Forbidden or ErrorType.Conflict => LogLevel.Warning,
-        _ => LogLevel.Error, // Upstream, Failure, and any type added later: fail loud
+        _ => LogLevel.Error, // Upstream, Unavailable, Failure, and any type added later: fail loud
     };
 
     /// <summary>

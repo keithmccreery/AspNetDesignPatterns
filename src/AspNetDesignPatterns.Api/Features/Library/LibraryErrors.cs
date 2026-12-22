@@ -28,8 +28,11 @@ internal static class LibraryErrors
         "Library.LoanAlreadyReturned",
         "This loan has already been returned.");
 
-    /// <summary>The database failed (a <see cref="System.Data.Common.DbException"/>) — HTTP 500.</summary>
-    public static readonly Error DatabaseUnavailable = Error.Failure(
+    /// <summary>
+    /// The database failed (a <see cref="System.Data.Common.DbException"/>) — HTTP 503, since
+    /// "retry shortly" is the right advice for a lock timeout or a dropped connection.
+    /// </summary>
+    public static readonly Error DatabaseUnavailable = Error.Unavailable(
         "Library.DatabaseUnavailable",
         "The library database is currently unavailable. Please retry shortly.");
 }

@@ -33,7 +33,7 @@ return Result.TryAsync(
     {
         if (!await _repository.TryTakeCopyAsync(bookId, token)) return LibraryErrors.NoCopiesAvailable;
         if (await _repository.HasOpenLoanAsync(bookId, member, token)) return LibraryErrors.AlreadyBorrowed; // rolls back the copy taken above
-        return await _repository.InsertLoanAsync(bookId, member, now, due, token);
+        return await _repository.InsertLoanAsync(bookId, member, now, due, token) is { } loan ? loan : LibraryErrors.AlreadyBorrowed;
     }, cancellationToken),
     (DbException ex) => LibraryErrors.DatabaseUnavailable.WithException(ex));
 ```
