@@ -5,6 +5,8 @@ using AspNetDesignPatterns.Api.Features.Weather.Forecast;
 using AspNetDesignPatterns.Api.Features.Weather.Services;
 using AspNetDesignPatterns.Api.Features.Weather.Services.OpenMeteo;
 
+using KAM.Common.RequestTimeouts;
+
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 
@@ -89,6 +91,33 @@ public class WeatherEndpointTests
             response.StatusCode.Should().Be(HttpStatusCode.BadGateway);
             problem!.Extensions.Should().ContainKey("errorCode").And.ContainKey("traceId");
             problem.Instance.Should().Be("/api/v1/weather/forecast", "RFC 9457: a URI reference, not \"GET /path\"");
+        }
+    }
+
+    [Test]
+    public async Task Returns_504_problem_details_when_the_request_runs_past_its_timeout()
+    {
+        // Arrange — open-meteo never answers: the call only ends when the request's token is
+        // cancelled. Bounded at 30s, so the test fails instead of hanging if the timeout never fires
+        // (it doesn't while a debugger is attached).
+        Factory.WeatherClient.GetForecastAsync(default, default, default, default).ReturnsForAnyArgs(async call =>
+        {
+            await Task.Delay(TimeSpan.FromSeconds(30), call.Arg<CancellationToken>());
+            return new WeatherForecast(52.5, 13.4, "UTC", []);
+        });
+        HttpClient client = await Factory.CreateAuthenticatedClientAsync();
+
+        // Act
+        HttpResponseMessage response = await client.GetAsync(VALID_ROUTE);
+        ProblemDetails? problem = await response.Content.ReadFromJsonAsync<ProblemDetails>();
+
+        // Assert
+        using (new AssertionScope())
+        {
+            response.StatusCode.Should().Be(HttpStatusCode.GatewayTimeout);
+            problem!.Title.Should().Be(RequestTimeoutExtensions.TimeoutTitle);
+            problem.Extensions.Should().ContainKey("traceId");
+            problem.Instance.Should().Be("/api/v1/weather/forecast");
         }
     }
 }

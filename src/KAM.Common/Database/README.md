@@ -45,6 +45,7 @@ The outcome decides the transaction:
 | returns a successful `Result` | committed, even if the request was cancelled meanwhile: the `COMMIT` ignores the token |
 | returns a failed `Result` (404, 409, …) | rolled back; the failure is returned |
 | throws | rolled back (by disposing it); the exception propagates, to the service's `Result.TryAsync` |
+| is cancelled midway (the caller hung up, or the request timed out) | rolled back: the next command that sees the token throws `OperationCanceledException`, which isn't a `DbException`, so it reaches the request-timeout middleware (504) rather than becoming a 503 |
 
 So a business rule that fails after a write needs no compensating code: returning the `Error`
 undoes the write. And because the result decides, it composes with the rest of `Results/` —

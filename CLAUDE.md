@@ -76,11 +76,11 @@ Optional: `docker compose up -d` runs a local OTLP collector (.NET Aspire Dashbo
   `Microsoft.Extensions.DependencyInjection` with IDE0130 suppressed and a reason, the
   framework's own convention so `Add…` shows up on `IServiceCollection` without a `using`.
 - **Cross-cutting building blocks** (in `KAM.Common`) — one top-level folder per concern
-  (`Results/`, `Pipeline/`, `Authentication/`, `Authorization/`, `Cors/`, `HealthChecks/`,
+  (`Results/`, `Pipeline/`, `Authentication/`, `Authorization/`, `Cors/`, `RequestTimeouts/`, `HealthChecks/`,
   `OpenApi/`, `Logging/`, `FluentValidations/`, `Telemetry/`,
   `Database/`, `Pagination/`),
   each with a README. Infrastructure that is genuinely cross-cutting (auth, CORS, OpenAPI,
-  health checks, telemetry) *is* wired in `Program.cs`; only *feature* registration goes
+  health checks, telemetry, request timeouts) *is* wired in `Program.cs`; only *feature* registration goes
   through the reflection scans / `IDependency`. A type a reflection scan needs to see from
   `Program.cs` but that should stay `internal` gets its own registration extension (e.g.
   `AddGlobalExceptionHandler()`) rather than being made `public` just to be nameable across

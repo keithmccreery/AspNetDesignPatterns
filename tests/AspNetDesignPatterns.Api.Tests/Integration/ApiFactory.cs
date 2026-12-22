@@ -58,6 +58,10 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
             ["Jwt:Audience"] = AUDIENCE,
             ["Weather:BaseAddress"] = "https://weather.test",
             ["Library:ConnectionString"] = _libraryConnectionString,
+
+            // Short enough that the timeout test doesn't wait 20s; the substitute weather client
+            // answers every other forecast test instantly, so they can't trip it.
+            ["RequestTimeouts:Policies:WeatherForecast"] = "00:00:01",
         }));
 
         builder.ConfigureTestServices(services =>
