@@ -24,8 +24,13 @@ Beyond `SigningKey`/`Issuer`/`Audience`/`AccessTokenMinutes`: `ValidateIssuer`,
 range 0–3600), `SaveToken` (default `false`), and optional `NameClaimType`/`RoleClaimType`
 overrides (defaults `name` / `roles` — the raw JWT claim names, because `MapInboundClaims` is
 off; the `ClaimTypes.*` URIs only exist after inbound mapping, so defaulting to them would leave
-`Identity.Name` null and every `RequiredRoles` policy unsatisfiable for a real IdP's token). All of these used to be hardcoded in `AddJwtAuth()` — moving them to config means
-tightening (or, for a test environment, loosening) token validation doesn't need a code change.
+`Identity.Name` null and every `RequiredRoles` policy unsatisfiable for a real IdP's token). Being
+config, tightening (or, for a test environment, loosening) token validation needs no code change.
+
+Not configurable: the signing key is always validated, and only HS256 is accepted
+(`ValidAlgorithms`), the one algorithm `DevTokenIssuer` signs with. Left open, any algorithm the
+key fits would pass, letting a token's own header choose how it's checked. An app that moves to
+an IdP's asymmetric keys (RS256 via `Authority`/JWKS) changes this together with the key.
 
 ## Why the policy name and the scope value are separate constants
 

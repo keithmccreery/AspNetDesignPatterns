@@ -168,7 +168,7 @@ shape — `Endpoints/EndpointRegistrationTests`, `Dependencies/DependencyRegistr
 `RequestHandlers/RequestHandlerRegistrationTests` (each scan, against fixtures declared in the
 test assembly), `Settings/SettingsBaseTests` (both validation paths, FluentValidation still chosen when the
 validator is registered *after* the settings, empty `Section` and a misnamed `T` fail fast, re-registering adds
-one validator), `ExceptionHandling/GlobalExceptionHandlerTests` (500 + `ProblemDetails`, declines
+one validator), `ExceptionHandling/GlobalExceptionHandlerTests` (500 + `ProblemDetails`, a `BadHttpRequestException` keeps its 4xx, declines
 gracefully). The scans *actually finding types across both assemblies* — the one thing a
 KAM.Common-only test can't prove — is `ReflectionRegistrationTests` in
 `tests/AspNetDesignPatterns.Api.Tests/Integration/`.

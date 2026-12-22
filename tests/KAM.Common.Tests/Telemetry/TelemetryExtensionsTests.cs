@@ -1,8 +1,11 @@
 using KAM.Common.Telemetry;
 
+using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Options;
 
 using OpenTelemetry;
+using OpenTelemetry.Instrumentation.AspNetCore;
 using OpenTelemetry.Metrics;
 using OpenTelemetry.Trace;
 
@@ -47,6 +50,26 @@ public class TelemetryExtensionsTests
             attributes.Should().Contain("host.name", Environment.MachineName);
             attributes.Should().Contain("service.name", "test-service");
         }
+    }
+
+    [TestCase("/health/live", false)]
+    [TestCase("/health/ready", false)]
+    [TestCase("/HEALTH/live", false)]
+    [TestCase("/api/v1/weather/forecast", true)]
+    [TestCase("/healthy-recipes", true)]
+    public void AddAppTelemetry_traces_every_request_except_the_health_probes(string path, bool expected)
+    {
+        // Arrange
+        ServiceCollection services = new();
+        services.AddAppTelemetry(new TelemetrySettings { Enabled = true });
+        using ServiceProvider provider = services.BuildServiceProvider();
+        Func<HttpContext, bool> filter = provider.GetRequiredService<IOptionsMonitor<AspNetCoreTraceInstrumentationOptions>>()
+            .Get(Options.DefaultName).Filter!;
+        DefaultHttpContext context = new();
+        context.Request.Path = path;
+
+        // Act & Assert
+        filter(context).Should().Be(expected);
     }
 
     [Test]

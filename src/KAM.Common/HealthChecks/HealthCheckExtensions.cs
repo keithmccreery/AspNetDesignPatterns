@@ -12,6 +12,12 @@ namespace KAM.Common.HealthChecks;
 public static class HealthCheckExtensions
 {
     /// <summary>
+    /// The path segment both probes sit under. Public so other wiring can recognize probe
+    /// traffic without repeating the route (tracing leaves it out).
+    /// </summary>
+    public const string PathPrefix = "/health";
+
+    /// <summary>
     /// Adds <c>/health/live</c> and <c>/health/ready</c>. Both are anonymous, both are hidden
     /// from the OpenAPI document, and both render through <see cref="HealthCheckResponseWriter"/>.
     /// </summary>
@@ -30,7 +36,7 @@ public static class HealthCheckExtensions
         // Liveness: run NO checks. A 200 just means the process is responsive and its request
         // pipeline is not wedged. Dependency health is deliberately out of scope here — a
         // downstream outage must not make the orchestrator kill and restart the pod.
-        app.MapHealthChecks("/health/live", new HealthCheckOptions
+        app.MapHealthChecks(PathPrefix + "/live", new HealthCheckOptions
         {
             Predicate = _ => false,
             ResponseWriter = WriteResponseAsync,
@@ -41,7 +47,7 @@ public static class HealthCheckExtensions
 
         // Readiness: run every check tagged "ready" — the dependencies that must be reachable
         // before this instance should receive traffic. Healthy/Degraded → 200, Unhealthy → 503.
-        app.MapHealthChecks("/health/ready", new HealthCheckOptions
+        app.MapHealthChecks(PathPrefix + "/ready", new HealthCheckOptions
         {
             Predicate = registration => registration.Tags.Contains(HealthCheckTag.Ready),
             ResponseWriter = WriteResponseAsync,
