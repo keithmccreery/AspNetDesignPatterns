@@ -71,7 +71,10 @@ internal sealed class UnitOfWork : IUnitOfWork, IDisposable, IAsyncDisposable
 
             if (result.IsSuccess)
             {
-                await transaction.CommitAsync(cancellationToken);
+                // Not cancellable: the work is done, so a caller hanging up now must not roll it
+                // back, and a COMMIT abandoned midway leaves nobody knowing whether it landed.
+                // A commit is short, and the connection's own command timeout still bounds it.
+                await transaction.CommitAsync(CancellationToken.None);
             }
             else
             {

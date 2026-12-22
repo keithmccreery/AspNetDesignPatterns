@@ -42,7 +42,7 @@ The outcome decides the transaction:
 
 | `work` … | Transaction |
 |---|---|
-| returns a successful `Result` | committed |
+| returns a successful `Result` | committed, even if the request was cancelled meanwhile: the `COMMIT` ignores the token |
 | returns a failed `Result` (404, 409, …) | rolled back; the failure is returned |
 | throws | rolled back (by disposing it); the exception propagates, to the service's `Result.TryAsync` |
 
