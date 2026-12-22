@@ -40,6 +40,30 @@ public class GlobalExceptionHandlerTests
         }
     }
 
+    [TestCase(StatusCodes.Status400BadRequest)]
+    [TestCase(StatusCodes.Status413PayloadTooLarge)]
+    public async Task Keeps_a_bad_requests_own_status_and_hides_the_framework_message(int status)
+    {
+        // Arrange
+        _problemDetails.TryWriteAsync(Arg.Any<ProblemDetailsContext>()).Returns(true);
+        DefaultHttpContext httpContext = new();
+        BadHttpRequestException exception = new("Implicit body inferred for parameter \"request\" but no body was provided.", status);
+
+        // Act
+        bool handled = await CreateHandler().TryHandleAsync(httpContext, exception, CancellationToken.None);
+
+        // Assert
+        using (new AssertionScope())
+        {
+            handled.Should().BeTrue();
+            httpContext.Response.StatusCode.Should().Be(status);
+            await _problemDetails.Received(1).TryWriteAsync(Arg.Is<ProblemDetailsContext>(c =>
+                c.ProblemDetails.Status == status
+                && c.ProblemDetails.Detail != null
+                && !c.ProblemDetails.Detail.Contains("parameter", StringComparison.Ordinal)));
+        }
+    }
+
     [Test]
     public async Task Reports_not_handled_when_the_ProblemDetails_service_declines()
     {
