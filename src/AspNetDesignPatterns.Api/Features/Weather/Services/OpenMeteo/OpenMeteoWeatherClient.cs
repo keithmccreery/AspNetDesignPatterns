@@ -13,12 +13,19 @@ namespace AspNetDesignPatterns.Api.Features.Weather.Services.OpenMeteo;
 /// timeout) is attached to the client registration in <see cref="OpenMeteoDependencies"/>,
 /// not here.
 /// </summary>
-internal sealed class OpenMeteoWeatherClient(
-    HttpClient httpClient,
-    JsonSerializerOptions jsonOptions) : IWeatherClient
+internal sealed class OpenMeteoWeatherClient : IWeatherClient
 {
     private static readonly string DailyFields =
         string.Join(',', "temperature_2m_max", "temperature_2m_min", "precipitation_sum");
+
+    private readonly HttpClient _httpClient;
+    private readonly JsonSerializerOptions _jsonOptions;
+
+    public OpenMeteoWeatherClient(HttpClient httpClient, JsonSerializerOptions jsonOptions)
+    {
+        _httpClient = httpClient;
+        _jsonOptions = jsonOptions;
+    }
 
     public async Task<WeatherForecast> GetForecastAsync(
         double latitude,
@@ -39,7 +46,7 @@ internal sealed class OpenMeteoWeatherClient(
 
         try
         {
-            using HttpResponseMessage response = await httpClient.GetAsync(query, cancellationToken);
+            using HttpResponseMessage response = await _httpClient.GetAsync(query, cancellationToken);
 
             // Every non-2xx is a provider failure, 400 included: the request validator already
             // bounds every parameter, so a 400 means open-meteo rejected a request *we* built
@@ -47,7 +54,7 @@ internal sealed class OpenMeteoWeatherClient(
             // and open-meteo has no "unknown location" response to translate into a 404.
             response.EnsureSuccessStatusCode();
 
-            OpenMeteoForecast? forecast = await response.Content.ReadFromJsonAsync<OpenMeteoForecast>(jsonOptions, cancellationToken);
+            OpenMeteoForecast? forecast = await response.Content.ReadFromJsonAsync<OpenMeteoForecast>(_jsonOptions, cancellationToken);
 
             if (forecast?.Daily is not { } daily || !IsWellFormed(daily))
             {

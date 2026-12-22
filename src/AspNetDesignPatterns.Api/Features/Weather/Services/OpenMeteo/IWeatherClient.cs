@@ -21,9 +21,18 @@ public interface IWeatherClient
 
 /// <summary>
 /// Raised when the upstream weather provider cannot be reached, rejects the request, or returns
-/// an unusable payload. <paramref name="innerException"/> is the originating transport/
-/// deserialization failure when there is one; a structurally invalid-but-parseable payload
-/// (no, mismatched or missing daily arrays) has none, so it is optional.
+/// an unusable payload.
 /// </summary>
-public sealed class WeatherClientException(string message, Exception? innerException = null)
-    : Exception(message, innerException);
+public sealed class WeatherClientException : Exception
+{
+    /// <param name="message">What went wrong.</param>
+    /// <param name="innerException">
+    /// The originating transport/deserialization failure when there is one; a structurally
+    /// invalid-but-parseable payload (no, mismatched or missing daily arrays) has none, so it is
+    /// optional.
+    /// </param>
+    public WeatherClientException(string message, Exception? innerException = null)
+        : base(message, innerException)
+    {
+    }
+}
