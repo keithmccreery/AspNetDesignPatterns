@@ -4,6 +4,8 @@ using Dapper;
 
 using KAM.Common.Database;
 
+using Microsoft.Data.Sqlite;
+
 namespace AspNetDesignPatterns.Api.Features.Library.Services.LibraryDatabase;
 
 /// <summary>
@@ -19,6 +21,10 @@ internal sealed class LibraryRepository : ILibraryRepository
     private const string LOAN_SELECT =
         "SELECT l.id AS Id, l.book_id AS BookId, b.title AS BookTitle, l.borrowed_at AS BorrowedAt, " +
         "l.due_at AS DueAt, l.returned_at AS ReturnedAt FROM loans l JOIN books b ON b.id = l.book_id";
+
+    // SQLite's extended result code for a UNIQUE constraint or index violation. On loans the only
+    // one is ux_loans_open_per_member_book: the primary key violation has its own code (1555).
+    private const int SQLITE_CONSTRAINT_UNIQUE = 2067;
 
     private readonly IUnitOfWork _unitOfWork;
 
@@ -83,7 +89,7 @@ internal sealed class LibraryRepository : ILibraryRepository
     }
 
     /// <inheritdoc />
-    public async Task<LoanRow> InsertLoanAsync(
+    public async Task<LoanRow?> InsertLoanAsync(
         BookId bookId,
         MemberId member,
         DateTimeOffset borrowedAt,
@@ -96,10 +102,20 @@ internal sealed class LibraryRepository : ILibraryRepository
             RETURNING id;
             """;
         DbConnection connection = await _unitOfWork.GetConnectionAsync(cancellationToken);
-        LoanId loanId = await connection.ExecuteScalarAsync<LoanId>(Command(
-            SQL,
-            new { BookId = bookId, MemberId = member.Value, BorrowedAt = borrowedAt, DueAt = dueAt },
-            cancellationToken));
+        LoanId loanId;
+        try
+        {
+            loanId = await connection.ExecuteScalarAsync<LoanId>(Command(
+                SQL,
+                new { BookId = bookId, MemberId = member.Value, BorrowedAt = borrowedAt, DueAt = dueAt },
+                cancellationToken));
+        }
+        catch (SqliteException ex) when (ex.SqliteExtendedErrorCode == SQLITE_CONSTRAINT_UNIQUE)
+        {
+            // An expected outcome, not a failure, so it comes back as a value. Which exception and
+            // code mean "unique violation" is the provider's business, so the check lives here.
+            return null;
+        }
 
         return await GetRequiredLoanAsync(loanId, cancellationToken);
     }
@@ -136,14 +152,14 @@ internal sealed class LibraryRepository : ILibraryRepository
     }
 
     /// <inheritdoc />
-    public async Task<LoanRow> CloseLoanAsync(LoanId loanId, DateTimeOffset returnedAt, CancellationToken cancellationToken)
+    public async Task<LoanRow?> CloseLoanAsync(LoanId loanId, DateTimeOffset returnedAt, CancellationToken cancellationToken)
     {
-        await ExecuteAsync(
+        int closed = await ExecuteAsync(
             "UPDATE loans SET returned_at = @ReturnedAt WHERE id = @LoanId AND returned_at IS NULL;",
             new { LoanId = loanId, ReturnedAt = returnedAt },
             cancellationToken);
 
-        return await GetRequiredLoanAsync(loanId, cancellationToken);
+        return closed == 1 ? await GetRequiredLoanAsync(loanId, cancellationToken) : null;
     }
 
     /// <inheritdoc />

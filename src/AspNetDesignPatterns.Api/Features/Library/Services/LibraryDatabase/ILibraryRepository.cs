@@ -45,8 +45,13 @@ internal interface ILibraryRepository
     /// <summary>Whether the member has a loan of this book that hasn't been returned.</summary>
     Task<bool> HasOpenLoanAsync(BookId bookId, MemberId member, CancellationToken cancellationToken);
 
-    /// <summary>Records a new loan and returns it.</summary>
-    Task<LoanRow> InsertLoanAsync(BookId bookId, MemberId member, DateTimeOffset borrowedAt, DateTimeOffset dueAt, CancellationToken cancellationToken);
+    /// <summary>
+    /// Records a new loan and returns it, or returns <see langword="null"/> when the member already
+    /// has an open loan of this book: the schema's one-open-loan-per-member-and-book index refused
+    /// it. <see cref="HasOpenLoanAsync"/> is the check; this is the backstop for two borrows that
+    /// both passed it.
+    /// </summary>
+    Task<LoanRow?> InsertLoanAsync(BookId bookId, MemberId member, DateTimeOffset borrowedAt, DateTimeOffset dueAt, CancellationToken cancellationToken);
 
     /// <summary>The member's loan, or <see langword="null"/> if it doesn't exist or belongs to someone else.</summary>
     Task<LoanRow?> GetLoanAsync(LoanId loanId, MemberId member, CancellationToken cancellationToken);
@@ -54,8 +59,12 @@ internal interface ILibraryRepository
     /// <summary>One keyset page of the member's loans, newest first. Pass <c>take = limit + 1</c>.</summary>
     Task<IReadOnlyList<LoanRow>> ListLoansAsync(MemberId member, LoanCursor? after, int take, CancellationToken cancellationToken);
 
-    /// <summary>Marks the loan returned and returns it. Doesn't touch the book: see <see cref="ReturnCopyAsync"/>.</summary>
-    Task<LoanRow> CloseLoanAsync(LoanId loanId, DateTimeOffset returnedAt, CancellationToken cancellationToken);
+    /// <summary>
+    /// Marks the loan returned and returns it, or returns <see langword="null"/> when it was
+    /// already returned. A conditional UPDATE, like <see cref="TryTakeCopyAsync"/>, so two
+    /// returns of one loan can't both close it. Doesn't touch the book: see <see cref="ReturnCopyAsync"/>.
+    /// </summary>
+    Task<LoanRow?> CloseLoanAsync(LoanId loanId, DateTimeOffset returnedAt, CancellationToken cancellationToken);
 
     /// <summary>Puts one copy of the book back on the shelf; the counterpart of <see cref="TryTakeCopyAsync"/>.</summary>
     Task ReturnCopyAsync(BookId bookId, CancellationToken cancellationToken);

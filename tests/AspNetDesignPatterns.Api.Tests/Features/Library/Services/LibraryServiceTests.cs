@@ -1,11 +1,13 @@
 using AspNetDesignPatterns.Api.Features.Library;
 using AspNetDesignPatterns.Api.Features.Library.Services;
+using AspNetDesignPatterns.Api.Features.Library.Services.LibraryDatabase;
 
 using AspNetDesignPatterns.Api.Tests.TestSupport;
 
 using KAM.Common.Results;
 
 using Microsoft.AspNetCore.Http;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace AspNetDesignPatterns.Api.Tests.Features.Library.Services;
 
@@ -114,6 +116,30 @@ public class LibraryServiceTests
 
         // Assert
         result.Error.Code.Should().Be(LibraryErrors.AlreadyBorrowed.Code);
+    }
+
+    [Test]
+    public async Task A_concurrent_borrow_that_slipped_past_the_check_is_AlreadyBorrowed_and_rolls_back_the_copy()
+    {
+        // Arrange — a repository that never sees the open loan, like a second borrow whose check
+        // ran before the first one committed; only the unique index stands in its way
+        using LibraryTestDatabase racing = await LibraryTestDatabase.CreateAsync(
+            configureServices: services =>
+            {
+                services.AddScoped<LibraryRepository>();
+                services.AddScoped<ILibraryRepository>(provider =>
+                    new OpenLoanCheckLosesTheRace(provider.GetRequiredService<LibraryRepository>()));
+            });
+        BookId bookId = racing.AddBook("Dracula", copies: 3);
+        await racing.CallAsync(library => library.BorrowBookAsync(bookId, Alice, CancellationToken.None));
+
+        // Act
+        Result<LoanRow> result = await racing.CallAsync(library => library.BorrowBookAsync(bookId, Alice, CancellationToken.None));
+
+        // Assert
+        result.Error.Code.Should().Be(LibraryErrors.AlreadyBorrowed.Code);
+        racing.AvailableCopies(bookId).Should().Be(2);
+        racing.LoanCount().Should().Be(1);
     }
 
     // ── Return ──
@@ -235,5 +261,40 @@ public class LibraryServiceTests
 
         // Assert
         result.Error.Code.Should().Be(LibraryErrors.DatabaseUnavailable.Code);
+    }
+
+    /// <summary>The real repository, except that <see cref="HasOpenLoanAsync"/> always says no.</summary>
+    private sealed class OpenLoanCheckLosesTheRace : ILibraryRepository
+    {
+        private readonly ILibraryRepository _inner;
+
+        public OpenLoanCheckLosesTheRace(ILibraryRepository inner) => _inner = inner;
+
+        public Task<bool> HasOpenLoanAsync(BookId bookId, MemberId member, CancellationToken cancellationToken) =>
+            Task.FromResult(false);
+
+        public Task<IReadOnlyList<BookRow>> ListBooksAsync(string? search, BookCursor? after, int take, CancellationToken cancellationToken) =>
+            _inner.ListBooksAsync(search, after, take, cancellationToken);
+
+        public Task<BookRow?> GetBookAsync(BookId bookId, CancellationToken cancellationToken) =>
+            _inner.GetBookAsync(bookId, cancellationToken);
+
+        public Task<bool> TryTakeCopyAsync(BookId bookId, CancellationToken cancellationToken) =>
+            _inner.TryTakeCopyAsync(bookId, cancellationToken);
+
+        public Task<LoanRow?> InsertLoanAsync(BookId bookId, MemberId member, DateTimeOffset borrowedAt, DateTimeOffset dueAt, CancellationToken cancellationToken) =>
+            _inner.InsertLoanAsync(bookId, member, borrowedAt, dueAt, cancellationToken);
+
+        public Task<LoanRow?> GetLoanAsync(LoanId loanId, MemberId member, CancellationToken cancellationToken) =>
+            _inner.GetLoanAsync(loanId, member, cancellationToken);
+
+        public Task<IReadOnlyList<LoanRow>> ListLoansAsync(MemberId member, LoanCursor? after, int take, CancellationToken cancellationToken) =>
+            _inner.ListLoansAsync(member, after, take, cancellationToken);
+
+        public Task<LoanRow?> CloseLoanAsync(LoanId loanId, DateTimeOffset returnedAt, CancellationToken cancellationToken) =>
+            _inner.CloseLoanAsync(loanId, returnedAt, cancellationToken);
+
+        public Task ReturnCopyAsync(BookId bookId, CancellationToken cancellationToken) =>
+            _inner.ReturnCopyAsync(bookId, cancellationToken);
     }
 }

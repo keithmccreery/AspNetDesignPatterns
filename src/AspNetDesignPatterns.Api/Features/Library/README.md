@@ -98,6 +98,7 @@ LibraryService.BorrowBookAsync
   │                otherwise 409 NoCopiesAvailable
   │    2. HasOpenLoanAsync      → 409 AlreadyBorrowed: ROLLBACK puts step 1's copy back
   │    3. InsertLoanAsync       INSERT … RETURNING id
+  │       unique index refused it (a concurrent borrow won)? 409 AlreadyBorrowed, ROLLBACK
   │  success → COMMIT
   ▼
 .LogOnFailureAsync(logger) → .ToHttpResultAsync(loan => CreatedAtRoute("GetLibraryLoan", { loanId }))
@@ -110,11 +111,16 @@ the last copy. Checking first (`SELECT available_copies`, then `UPDATE`) would l
 between the two. Putting it first also means a later rule that fails (step 2) has a write to
 undo — which is exactly what the unit of work does, with no compensating code. The unique
 partial index `ux_loans_open_per_member_book` is the backstop that makes a duplicate open loan
-impossible, not just unlikely.
+impossible, not just unlikely: two borrows by one member that both pass step 2 can't both
+insert, and the repository reports the refused one as `null`, which the service turns into
+the same 409. SQLite's `BEGIN IMMEDIATE` already serializes the two, so here it's a guard; on a
+database with row-level locking (Postgres under `READ COMMITTED`) it's what decides the race.
 
 `ReturnLoanAsync` is the same shape: load the caller's loan (404 if missing or someone
-else's — no hint that the id exists), 409 if already returned, then `CloseLoanAsync` and
-`ReturnCopyAsync` — two writes to two tables, in one transaction.
+else's — no hint that the id exists), then `CloseLoanAsync` — a conditional `UPDATE … WHERE
+returned_at IS NULL` that returns `null` (409 `LoanAlreadyReturned`) if the loan was already
+closed, so of two concurrent returns only one puts the copy back — then `ReturnCopyAsync`: two
+writes to two tables, in one transaction.
 
 `Result.TryAsync` wraps the transaction, not just the repository calls, on purpose: the unit of
 work throws too (opening the connection, `BEGIN IMMEDIATE` timing out on the write lock,
@@ -203,7 +209,8 @@ the service.
 
 **One operation per repository method** is what keeps the line between gateway and service
 clear. `TryTakeCopyAsync` is one conditional `UPDATE`; `InsertLoanAsync` is an `INSERT` plus a
-read-back of the row it wrote. Returning a loan touches two tables, so it's two methods
+read-back of the row it wrote, and turns the provider's unique-violation exception into
+`null`, so the provider-specific check stays in `Services/LibraryDatabase/`. Returning a loan touches two tables, so it's two methods
 (`CloseLoanAsync`, `ReturnCopyAsync`) that the service sequences inside its transaction.
 
 ### Why interfaces, if the tests use the real repository?
@@ -261,9 +268,12 @@ in its own DI scope, like a request):
 
 - `LibraryServiceTests` — borrow: success (copy taken, due date from `LoanPeriod`), unknown
   book, no copy left (nothing changes), borrowing twice rolls back the copy it took, holding the
-  last copy yourself is `AlreadyBorrowed`; return: puts the copy back, returning twice, someone
+  last copy yourself is `AlreadyBorrowed`, a concurrent borrow that slips past the open-loan
+  check is still `AlreadyBorrowed` (the unique index) and rolls back; return: puts the copy back, returning twice, someone
   else's loan is `LoanNotFound`, unknown loan; get book / get loan (own vs other); a database
   failure on a read and on opening a transaction → `DatabaseUnavailable`.
+- `LibraryRepositoryTests` — the writes that lose a race return `null`: a second open loan
+  of the same book (and a new loan once the old one is returned), closing a loan twice.
 - `LibraryHandlerTests` — with a substitute `ILibraryService`: row → response mapping, a
   failure passed through unchanged, `limit + 1` turned into the next cursor, a decoded cursor
   handed to the service.
