@@ -175,9 +175,9 @@ query string rather than Flurl, `IMemoryCache` rather than a hand-rolled cache. 
 third-party package when it's genuinely the standard tool for the job (FluentValidation,
 Polly, NetArchTest, OpenTelemetry), not by default — and even then, check what the framework
 already emits for free first: ASP.NET Core and `HttpClient` produce `Activity` spans natively
-(OpenTelemetry's SDK packages just export what's already there), so `Telemetry/` only adds
-code for the runtime instrumentation package and the handful of custom spans nothing else
-would emit. This matters more as the repo grows into cloud-provider SDKs — check the
+(OpenTelemetry's SDK packages just export what's already there), and the runtime publishes its
+own `System.Runtime` meter (enabled with `AddMeter`, no instrumentation package), so
+`Telemetry/` only adds code for the handful of custom spans nothing else would emit. This matters more as the repo grows into cloud-provider SDKs — check the
 framework first.
 
 ## Style (enforced by `.editorconfig` + `dotnet format`)

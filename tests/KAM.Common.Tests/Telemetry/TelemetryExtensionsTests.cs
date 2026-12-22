@@ -73,6 +73,24 @@ public class TelemetryExtensionsTests
     }
 
     [Test]
+    public void AddAppTelemetry_collects_the_runtimes_built_in_metrics()
+    {
+        // Arrange — an extra reader alongside the OTLP one, to see what the provider collects
+        CollectingExporter exporter = new();
+        ServiceCollection services = new();
+        services.AddAppTelemetry(new TelemetrySettings { Enabled = true });
+        services.ConfigureOpenTelemetryMeterProvider(metrics => metrics.AddReader(new BaseExportingMetricReader(exporter)));
+        using ServiceProvider provider = services.BuildServiceProvider();
+        GC.Collect();
+
+        // Act
+        provider.GetRequiredService<MeterProvider>().ForceFlush();
+
+        // Assert — names from the System.Runtime meter, e.g. dotnet.gc.collections
+        exporter.Names.Should().Contain(name => name.StartsWith("dotnet.gc.", StringComparison.Ordinal));
+    }
+
+    [Test]
     public void AddAppTelemetry_registers_nothing_when_disabled()
     {
         // Arrange — the no-collector-running case still has to boot cleanly; this proves the
@@ -117,5 +135,21 @@ public class TelemetryExtensionsTests
         // Arrange & Act & Assert
         TelemetryExtensions.ResolveServiceVersion(new TelemetrySettings { ServiceVersion = "9.9.9" })
             .Should().Be("9.9.9");
+    }
+}
+
+/// <summary>Records the name of every metric it's handed.</summary>
+internal sealed class CollectingExporter : BaseExporter<Metric>
+{
+    public List<string> Names { get; } = [];
+
+    public override ExportResult Export(in Batch<Metric> batch)
+    {
+        foreach (Metric metric in batch)
+        {
+            Names.Add(metric.Name);
+        }
+
+        return ExportResult.Success;
     }
 }

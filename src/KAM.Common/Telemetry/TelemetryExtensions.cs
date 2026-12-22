@@ -10,7 +10,7 @@ using OpenTelemetry.Trace;
 namespace KAM.Common.Telemetry;
 
 /// <summary>
-/// Wires ASP.NET Core + <see cref="HttpClient"/> + runtime instrumentation to an OTLP exporter,
+/// Wires ASP.NET Core + <see cref="HttpClient"/> instrumentation and the runtime's metrics to an OTLP exporter,
 /// for traces and metrics. Kept separate from logging: Serilog stays the app's
 /// <c>ILoggerFactory</c> everywhere else (see <c>CLAUDE.md</c>'s "<c>ILogger&lt;T&gt;</c> only"
 /// rule), so the log side is one more <c>WriteTo.OpenTelemetry(...)</c> sink added directly to
@@ -21,6 +21,8 @@ namespace KAM.Common.Telemetry;
 /// </summary>
 public static class TelemetryExtensions
 {
+    private const string RUNTIME_METER = "System.Runtime";
+
     /// <summary>
     /// Registers tracing and metrics, exported via OTLP, when <paramref name="settings"/> says
     /// to. A no-op (returns <paramref name="services"/> unchanged) when
@@ -56,7 +58,9 @@ public static class TelemetryExtensions
             .WithMetrics(metrics => metrics
                 .AddAspNetCoreInstrumentation()
                 .AddHttpClientInstrumentation()
-                .AddRuntimeInstrumentation()
+                // GC, JIT, thread pool, exceptions: the runtime's own built-in meter (.NET 9+).
+                // OpenTelemetry.Instrumentation.Runtime does only this on .NET 9+, so no package.
+                .AddMeter(RUNTIME_METER)
                 .AddOtlpExporter(ConfigureOtlpExporter));
 
         return services;
