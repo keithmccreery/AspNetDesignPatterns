@@ -43,6 +43,9 @@ public static class HealthCheckExtensions
         })
         .WithName("HealthLive")
         .AllowAnonymous()
+        // Never rate limited: an orchestrator whose probes are rejected restarts healthy
+        // instances. /ready can't be used to drive outbound calls either: its checks cache.
+        .DisableRateLimiting()
         .ExcludeFromDescription();
 
         // Readiness: run every check tagged "ready" — the dependencies that must be reachable
@@ -54,6 +57,7 @@ public static class HealthCheckExtensions
         })
         .WithName("HealthReady")
         .AllowAnonymous()
+        .DisableRateLimiting()
         .ExcludeFromDescription();
 
         return app;

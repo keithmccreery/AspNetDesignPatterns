@@ -58,6 +58,9 @@ services.AddHealthChecks().AddCheck<WeatherProviderHealthCheck>(
   false `Degraded`. `IMemoryCache` takes no lock, so two callers missing in the same instant can
   still each start one — `HybridCache` closes that if it ever matters. A check with no external
   call (most of them) doesn't need this.
+- **Never rate limited.** Both probes call `.DisableRateLimiting()`, which exempts them from
+  the default per-caller limit too: an orchestrator whose probes get a 429 restarts healthy
+  instances (see [`RateLimiting/`](../RateLimiting/README.md)).
 - **No third-party UI package.** `HealthCheckResponseWriter` is ~40 lines and gives full
   control of the shape; `AspNetCore.HealthChecks.UI.Client` would be the drop-in alternative
   if a dashboard needs its exact schema.
