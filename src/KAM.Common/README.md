@@ -15,6 +15,7 @@ knows a feature exists. Every folder here is a top-level namespace under `KAM.Co
 | [`Authentication/`](Authentication/README.md) | `KAM.Common.Authentication` | JWT bearer authentication, dev-token endpoint. |
 | [`Authorization/`](Authorization/README.md) | `KAM.Common.Authorization` | Data-driven authorization policies (scopes/roles/claims/custom requirements from config) + the deny-by-default fallback. |
 | [`Cors/`](Cors/README.md) | `KAM.Common.Cors` | Cross-Origin Resource Sharing, configured from `appsettings.json`. |
+| [`RateLimiting/`](RateLimiting/README.md) | `KAM.Common.RateLimiting` | Per-caller sliding-window request limits from `appsettings.json`; a caller over the limit gets a 429 `ProblemDetails` with `Retry-After`. |
 | [`RequestTimeouts/`](RequestTimeouts/README.md) | `KAM.Common.RequestTimeouts` | Per-endpoint request time limits from `appsettings.json`; a timed-out request gets a 504 `ProblemDetails`. |
 | [`HealthChecks/`](HealthChecks/README.md) | `KAM.Common.HealthChecks` | Liveness + readiness probes, tag-split, custom JSON writer. |
 | [`OpenApi/`](OpenApi/README.md) | `KAM.Common.OpenApi` | OpenAPI document + Scalar UI + JWT security scheme. |

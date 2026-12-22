@@ -1,14 +1,18 @@
 using System.Net;
 using System.Net.Http.Json;
 
+using AspNetDesignPatterns.Api.Features.Weather;
 using AspNetDesignPatterns.Api.Features.Weather.Forecast;
 using AspNetDesignPatterns.Api.Features.Weather.Services;
 using AspNetDesignPatterns.Api.Features.Weather.Services.OpenMeteo;
 
+using KAM.Common.RateLimiting;
 using KAM.Common.RequestTimeouts;
 
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Options;
 
 using NSubstitute;
 using NSubstitute.ClearExtensions;
@@ -118,6 +122,38 @@ public class WeatherEndpointTests
             problem!.Title.Should().Be(RequestTimeoutExtensions.TimeoutTitle);
             problem.Extensions.Should().ContainKey("traceId");
             problem.Instance.Should().Be("/api/v1/weather/forecast");
+        }
+    }
+
+    [Test]
+    public async Task Returns_429_problem_details_once_a_caller_uses_up_the_forecast_limit()
+    {
+        // Arrange — its own subject, so no other test's requests count against this allowance
+        Factory.WeatherClient.GetForecastAsync(default, default, default, default)
+            .ReturnsForAnyArgs(new WeatherForecast(52.5, 13.4, "UTC", []));
+        HttpClient client = await Factory.CreateAuthenticatedClientAsync($"rate-limit-{Guid.NewGuid():N}");
+        int limit = Factory.Services.GetRequiredService<IOptions<RateLimitingSettings>>()
+            .Value.Policies[WeatherRateLimits.WeatherForecast].PermitLimit;
+
+        // Act
+        HttpStatusCode[] allowed = new HttpStatusCode[limit];
+        for (int i = 0; i < limit; i++)
+        {
+            using HttpResponseMessage ok = await client.GetAsync(VALID_ROUTE);
+            allowed[i] = ok.StatusCode;
+        }
+
+        HttpResponseMessage response = await client.GetAsync(VALID_ROUTE);
+        ProblemDetails? problem = await response.Content.ReadFromJsonAsync<ProblemDetails>();
+
+        // Assert
+        using (new AssertionScope())
+        {
+            allowed.Should().AllBeEquivalentTo(HttpStatusCode.OK);
+            response.StatusCode.Should().Be(HttpStatusCode.TooManyRequests);
+            response.Headers.RetryAfter!.Delta.Should().BePositive();
+            problem!.Title.Should().Be(RateLimitingExtensions.RejectionTitle);
+            problem.Extensions.Should().ContainKey("traceId");
         }
     }
 }

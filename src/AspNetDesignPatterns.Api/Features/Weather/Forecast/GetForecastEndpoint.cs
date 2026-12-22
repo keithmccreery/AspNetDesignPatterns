@@ -27,9 +27,11 @@ internal sealed class GetForecastEndpoint : IEndpoint
             .WithSummary("Get a daily weather forecast for a set of coordinates.")
             .RequireAuthorization(WeatherPolicies.Read)
             .ValidateRequest<GetForecastRequest>()
+            .RequireRateLimiting(WeatherRateLimits.WeatherForecast)
             .Produces<ForecastResponse>()
             .ProducesProblem(StatusCodes.Status401Unauthorized)
             .ProducesProblem(StatusCodes.Status403Forbidden) // authenticated, but missing the policy's scope
+            .ProducesProblem(StatusCodes.Status429TooManyRequests)
             .ProducesProblem(StatusCodes.Status502BadGateway)
             .ProducesProblem(StatusCodes.Status500InternalServerError) // WeatherErrors.NoResponse, or an unhandled exception
             .ProducesProblem(StatusCodes.Status504GatewayTimeout)
