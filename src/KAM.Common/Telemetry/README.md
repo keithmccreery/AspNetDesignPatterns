@@ -9,7 +9,7 @@ it's hardcoded, it's on by default because it fails silently when nothing's list
 | File | Purpose |
 |---|---|
 | `TelemetrySettings.cs` | `TelemetrySettings`, bound from the `Telemetry` section — `Enabled` (default `true`), `OtlpEndpoint` (default unset → each exporter's own default, `http://localhost:4317`), `ServiceName`/`ServiceVersion` (default unset → derived from the entry assembly, see below). |
-| `TelemetryExtensions.cs` | `AddAppTelemetry(settings)` — ASP.NET Core + `HttpClient` + .NET runtime instrumentation, traces and metrics, both exported via OTLP. A no-op when `Enabled` is `false`. Also `ResolveServiceName`/`ResolveServiceVersion`, shared with the Serilog sink in `Program.cs`. |
+| `TelemetryExtensions.cs` | `AddAppTelemetry(settings)` — ASP.NET Core + `HttpClient` + .NET runtime instrumentation, traces and metrics, both exported via OTLP. A no-op when `Enabled` is `false`. Also `ResolveServiceName`/`ResolveServiceVersion`/`ResolveHostName` (the `host.name` resource attribute that tells instances apart), shared with the Serilog sink in `Program.cs`. |
 | `ActivitySources.cs` | Shared `ActivitySource`s for custom spans below the auto-instrumented layer — currently `Pipeline`, used by `Pipeline<TContext>` (one span per step). |
 
 Logging is deliberately **not** here: Serilog stays the app's `ILoggerFactory` everywhere else
@@ -103,6 +103,8 @@ builder.Services.AddSerilog((services, configuration) =>
             {
                 options.ResourceAttributes["service.version"] = telemetryServiceVersion;
             }
+
+            options.ResourceAttributes["host.name"] = TelemetryExtensions.ResolveHostName();
 
             if (telemetry.OtlpEndpoint is not null)
             {

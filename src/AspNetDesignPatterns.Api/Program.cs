@@ -1,3 +1,4 @@
+using System.Net.Http.Headers;
 using System.Reflection;
 using System.Text.Json;
 using System.Text.Json.Serialization;
@@ -12,7 +13,6 @@ using FluentValidation;
 
 using KAM.Common.Authentication;
 using KAM.Common.Authorization;
-using KAM.Common.Configuration;
 using KAM.Common.Cors;
 using KAM.Common.HealthChecks;
 using KAM.Common.Logging;
@@ -40,10 +40,6 @@ builder.Host.UseDefaultServiceProvider(options =>
     options.ValidateScopes = true;
 });
 
-// "Where and how am I running" — built once and shared, for code that branches on it.
-AppEnvironment appEnvironment = new(builder.Environment);
-builder.Services.AddSingleton(appEnvironment);
-
 // Bound directly from configuration (not via IOptions<T>) because both the Serilog sink below
 // and AddAppTelemetry() need it before the DI container is built. It's also a normal
 // SettingsBase<T>, so AddSettings() further down registers IOptions<TelemetrySettings> too —
@@ -70,7 +66,8 @@ builder.Services.AddProblemDetails(options => options.CustomizeProblemDetails = 
 
 // One System.Text.Json configuration: ConfigureJsonSerializer() configures the framework's own
 // Minimal API instance, and that *same instance* is what anything injecting
-// JsonSerializerOptions (typed clients, the health-check writer) receives -- no second copy to
+// JsonSerializerOptions (the typed clients) receives, and what KAM.Common's health-check writer
+// reads through IOptions<JsonOptions> -- no second copy to
 // keep in sync, so a setting added in ConfigureJsonSerializer() can't silently miss one side.
 // Need it later in this file? Resolve it: app.Services.GetRequiredService<JsonSerializerOptions>()
 // after Build(), or from the IServiceProvider overload of a registration before it. Never `new`
@@ -110,6 +107,8 @@ builder.Services.AddSerilog((services, configuration) =>
                 options.ResourceAttributes["service.version"] = telemetryServiceVersion;
             }
 
+            options.ResourceAttributes["host.name"] = TelemetryExtensions.ResolveHostName();
+
             if (telemetry.OtlpEndpoint is not null)
             {
                 options.Endpoint = telemetry.OtlpEndpoint;
@@ -118,11 +117,13 @@ builder.Services.AddSerilog((services, configuration) =>
     }
 });
 
-// Every typed HttpClient gets a User-Agent and the standard Polly resilience pipeline.
+// Every typed HttpClient gets a User-Agent and the standard Polly resilience pipeline. The
+// User-Agent is the same name/version the telemetry reports (Nerdbank.GitVersioning's computed
+// version), so an upstream provider's logs and ours name the same build.
+ProductInfoHeaderValue userAgent = new(telemetryServiceName, telemetryServiceVersion);
 builder.Services.ConfigureHttpClientDefaults(http =>
 {
-    http.ConfigureHttpClient(client =>
-        client.DefaultRequestHeaders.UserAgent.ParseAdd("AspNetDesignPatterns/1.0"));
+    http.ConfigureHttpClient(client => client.DefaultRequestHeaders.UserAgent.Add(userAgent));
     http.AddStandardResilienceHandler();
 });
 

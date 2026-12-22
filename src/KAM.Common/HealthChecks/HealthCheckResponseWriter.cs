@@ -1,6 +1,10 @@
 using System.Text.Json;
+using System.Text.Json.Serialization;
 
 using Microsoft.Extensions.Diagnostics.HealthChecks;
+using Microsoft.Extensions.Options;
+
+using HttpJsonOptions = Microsoft.AspNetCore.Http.Json.JsonOptions;
 
 namespace KAM.Common.HealthChecks;
 
@@ -25,7 +29,11 @@ internal static class HealthCheckResponseWriter
     {
         context.Response.ContentType = "application/json; charset=utf-8";
 
-        JsonSerializerOptions jsonOptions = context.RequestServices.GetRequiredService<JsonSerializerOptions>();
+        // The framework's own HTTP JSON options (what Minimal API responses use), which every
+        // ASP.NET Core app has, not a JsonSerializerOptions singleton only some apps register.
+        JsonSerializerOptions jsonOptions =
+            context.RequestServices.GetService<IOptions<HttpJsonOptions>>()?.Value.SerializerOptions
+            ?? JsonSerializerOptions.Web;
 
         HealthReportBody body = new(
             Status: report.Status.ToString(),
@@ -51,7 +59,8 @@ internal static class HealthCheckResponseWriter
     private sealed record HealthEntryBody(
         string Status,
         double DurationMs,
-        string? Description,
-        string? Error,
+        // Omitted (not null) when includeDetails is off, whatever the app's null-handling setting.
+        [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? Description,
+        [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? Error,
         IReadOnlyList<string> Tags);
 }

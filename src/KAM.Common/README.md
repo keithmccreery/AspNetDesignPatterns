@@ -16,7 +16,6 @@ knows a feature exists. Every folder here is a top-level namespace under `KAM.Co
 | [`Authorization/`](Authorization/README.md) | `KAM.Common.Authorization` | Data-driven authorization policies (scopes/roles/claims/custom requirements from config) + the deny-by-default fallback. |
 | [`Cors/`](Cors/README.md) | `KAM.Common.Cors` | Cross-Origin Resource Sharing, configured from `appsettings.json`. |
 | [`HealthChecks/`](HealthChecks/README.md) | `KAM.Common.HealthChecks` | Liveness + readiness probes, tag-split, custom JSON writer. |
-| [`Configuration/`](Configuration/README.md) | `KAM.Common.Configuration` | "Where/how am I running" view of the environment. |
 | [`OpenApi/`](OpenApi/README.md) | `KAM.Common.OpenApi` | OpenAPI document + Scalar UI + JWT security scheme. |
 | [`Telemetry/`](Telemetry/README.md) | `KAM.Common.Telemetry` | OpenTelemetry traces + metrics (OTLP), a shared `ActivitySource` for custom spans, and the settings the log sink shares with them. |
 

@@ -43,7 +43,9 @@ public static class TelemetryExtensions
         }
 
         services.AddOpenTelemetry()
-            .ConfigureResource(resource => resource.AddService(serviceName, serviceVersion: serviceVersion))
+            .ConfigureResource(resource => resource
+                .AddService(serviceName, serviceVersion: serviceVersion)
+                .AddAttributes([new KeyValuePair<string, object>("host.name", ResolveHostName())]))
             .WithTracing(tracing => tracing
                 .AddSource(ActivitySources.Pipeline.Name)
                 .AddAspNetCoreInstrumentation()
@@ -69,6 +71,14 @@ public static class TelemetryExtensions
         settings.ServiceName
         ?? Assembly.GetEntryAssembly()?.GetName().Name
         ?? "UnknownService";
+
+    /// <summary>
+    /// The machine (or container) this instance runs on, reported as the OpenTelemetry
+    /// <c>host.name</c> resource attribute so logs, traces and metrics from several instances can
+    /// be told apart. A resource attribute rather than a per-event log property: one place,
+    /// every signal, no enricher package.
+    /// </summary>
+    public static string ResolveHostName() => Environment.MachineName;
 
     /// <summary>
     /// <see cref="TelemetrySettings.ServiceVersion"/> if set; otherwise the entry assembly's

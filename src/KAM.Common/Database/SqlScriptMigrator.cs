@@ -18,6 +18,13 @@ namespace KAM.Common.Database;
 /// applied anywhere — add a new one. <c>CREATE TABLE IF NOT EXISTS</c> (for
 /// <c>schema_versions</c>) is supported by SQLite, PostgreSQL and MySQL; SQL Server would need
 /// its own bootstrap statement.
+/// <para>
+/// There is no lock across processes: two instances starting at once against one shared
+/// database could both try to apply the same script. That can't happen with this app's SQLite
+/// file (one process). On a shared server database, run migrations from a single place (a
+/// deployment step or a dedicated job) or take an advisory lock first, e.g. PostgreSQL's
+/// <c>pg_advisory_lock</c> or SQL Server's <c>sp_getapplock</c>.
+/// </para>
 /// </remarks>
 public static class SqlScriptMigrator
 {
